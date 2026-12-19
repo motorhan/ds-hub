@@ -44,7 +44,7 @@ public static class AppInstaller
             string workDir = Path.GetDirectoryName(targetExe) ?? InstallDir;
             string desktopDir = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
             string lnkPath = Path.Combine(desktopDir, $"{AppDisplayName}.lnk");
-            CreateShortcut(lnkPath, targetExe, workDir, "DS Hub — PlayStation Denetleyici Yöneticisi");
+            CreateShortcut(lnkPath, targetExe, workDir, AppLocalization.T("Inst_ShortcutDesc"));
             return true;
         }
         catch (Exception ex)
@@ -64,7 +64,7 @@ public static class AppInstaller
         string? sourceExe = Environment.ProcessPath;
         if (string.IsNullOrEmpty(sourceExe) || !File.Exists(sourceExe))
         {
-            error = "Kurulum dosyası yolu bulunamadı.";
+            error = AppLocalization.T("Inst_NoSource");
             return false;
         }
 
@@ -81,10 +81,14 @@ public static class AppInstaller
             // Fall back to UAC-elevated worker so C:\DS Hub can always be created cleanly
             try
             {
+                // The elevated worker only copies its own executable into C:\DS Hub. It receives no file
+                // paths (so it cannot be abused to overwrite/run arbitrary files) and is told our PID so it
+                // never kills this waiting InstallWindow process. Shortcuts, startup and the uninstall
+                // entry are created afterwards by this non-elevated process under the real user profile.
                 var psi = new ProcessStartInfo
                 {
                     FileName = sourceExe,
-                    Arguments = $"--install-worker \"{sourceExe}\" {(createDesktopShortcut ? 1 : 0)} {(createStartMenuShortcut ? 1 : 0)} {(runAtStartup ? 1 : 0)} \"{desktopDir}\" \"{startMenuDir}\"",
+                    Arguments = $"--install-worker {Environment.ProcessId}",
                     UseShellExecute = true,
                     Verb = "runas"
                 };
@@ -92,22 +96,25 @@ public static class AppInstaller
                 using var proc = Process.Start(psi);
                 if (proc == null)
                 {
-                    error = "Yönetici kurulum yardımcısı başlatılamadı.";
+                    error = AppLocalization.T("Inst_HelperFailed");
                     return false;
                 }
-                proc.WaitForExit(30_000);
+                if (!proc.WaitForExit(60_000))
+                {
+                    error = AppLocalization.T("Inst_Timeout");
+                    return false;
+                }
                 if (proc.ExitCode == 0 && File.Exists(InstalledExePath))
                 {
-                    // Ensure per-user shortcuts, startup, and uninstall entry exist under the current user profile
                     TryPostInstallUserRegistration(createDesktopShortcut, createStartMenuShortcut, runAtStartup, desktopDir, startMenuDir);
                     return true;
                 }
-                error = $"Kurulum tamamlanamadı (kod: {proc.ExitCode}).";
+                error = AppLocalization.F("Inst_FailedCode", proc.ExitCode);
                 return false;
             }
             catch (System.ComponentModel.Win32Exception)
             {
-                error = "Kurulum iptal edildi (yönetici izni verilmedi).";
+                error = AppLocalization.T("Inst_CancelledUac");
                 return false;
             }
             catch (Exception ex)
@@ -124,21 +131,20 @@ public static class AppInstaller
     }
 
     /// <summary>
-    /// Runs inside the short-lived elevated child process (`--install-worker ...`).
+    /// Runs inside the short-lived elevated child process (`--install-worker <parentPid>`).
+    /// Copies only this process' own executable into C:\DS Hub; never accepts a source path.
     /// </summary>
     public static int RunElevatedInstallWorker(string[] args)
     {
-        if (args.Length < 7) return 2;
+        if (args.Length < 2 || !int.TryParse(args[1], out int parentPid) || parentPid <= 0) return 2;
         try
         {
-            string sourceExe = args[1];
-            bool desktop = args[2] == "1";
-            bool startMenu = args[3] == "1";
-            bool startup = args[4] == "1";
-            string desktopDir = args[5];
-            string startMenuDir = args[6];
+            string? selfExe = Environment.ProcessPath;
+            if (string.IsNullOrEmpty(selfExe) || !SecureFileHelper.LooksLikeDsHubExecutable(selfExe))
+                return 3;
 
-            PerformInstallCore(sourceExe, desktop, startMenu, startup, desktopDir, startMenuDir);
+            StopOtherInstances(parentPid);
+            CopyExecutableToInstallDir(selfExe);
             return 0;
         }
         catch
@@ -162,15 +168,16 @@ public static class AppInstaller
         catch { }
     }
 
-    public static void RunUninstall()
+    /// <returns>True when DS Hub was uninstalled (the caller should exit right away).</returns>
+    public static bool RunUninstall()
     {
         var confirm = System.Windows.MessageBox.Show(
-            "DS Hub ve kısayolları bilgisayarınızdan kaldırılsın mı?",
+            AppLocalization.T("Uninst_Confirm"),
             AppDisplayName,
             MessageBoxButton.YesNo,
             MessageBoxImage.Question);
 
-        if (confirm != MessageBoxResult.Yes) return;
+        if (confirm != MessageBoxResult.Yes) return false;
 
         try
         {
@@ -186,30 +193,25 @@ public static class AppInstaller
 
             try { Registry.CurrentUser.DeleteSubKeyTree(UninstallRegPath, throwOnMissingSubKey: false); } catch { }
 
-            if (Directory.Exists(InstallDir))
-            {
-                Process.Start(new ProcessStartInfo
-                {
-                    FileName = "cmd.exe",
-                    Arguments = $"/c timeout /t 2 /nobreak >nul & rmdir /s /q \"{InstallDir}\"",
-                    CreateNoWindow = true,
-                    UseShellExecute = false
-                });
-            }
-
+            // Show the confirmation BEFORE scheduling folder removal: the delayed rmdir must run after this
+            // process (which locks DSHub.exe) has exited, not while a MessageBox keeps it alive.
             System.Windows.MessageBox.Show(
-                "DS Hub başarıyla kaldırıldı.",
+                AppLocalization.T("Uninst_Done"),
                 AppDisplayName,
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
+
+            ScheduleInstallDirRemoval();
+            return true;
         }
         catch (Exception ex)
         {
             System.Windows.MessageBox.Show(
-                $"Kaldırma sırasında hata oluştu: {ex.Message}",
+                AppLocalization.F("Uninst_Error", ex.Message),
                 AppDisplayName,
                 MessageBoxButton.OK,
                 MessageBoxImage.Warning);
+            return false;
         }
     }
 
@@ -222,6 +224,12 @@ public static class AppInstaller
         string startMenuDir)
     {
         StopOtherInstances();
+        CopyExecutableToInstallDir(sourceExe);
+        TryPostInstallUserRegistration(createDesktopShortcut, createStartMenuShortcut, runAtStartup, desktopDir, startMenuDir);
+    }
+
+    private static void CopyExecutableToInstallDir(string sourceExe)
+    {
         Directory.CreateDirectory(InstallDir);
 
         string srcFull = Path.GetFullPath(sourceExe);
@@ -246,8 +254,55 @@ public static class AppInstaller
             }
             if (lastError != null) throw lastError;
         }
+    }
 
-        TryPostInstallUserRegistration(createDesktopShortcut, createStartMenuShortcut, runAtStartup, desktopDir, startMenuDir);
+    private static void ScheduleInstallDirRemoval()
+    {
+        if (!Directory.Exists(InstallDir)) return;
+
+            // Wait for this process to exit (and release DSHub.exe) before deleting the folder.
+            // Use `ping` instead of `timeout` because `timeout` exits immediately with an error when
+            // stdin is not a console (CreateNoWindow = true from a WinExe process).
+            string args = $"/c ping 127.0.0.1 -n 4 >nul & rmdir /s /q \"{InstallDir}\"";
+            if (CanWriteToDirectory(InstallDir))
+            {
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = "cmd.exe",
+                    Arguments = args,
+                    CreateNoWindow = true,
+                    UseShellExecute = false
+                })?.Dispose();
+                return;
+            }
+
+            // C:\DS Hub was created by the elevated installer: removal needs a single UAC prompt.
+            try
+            {
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = "cmd.exe",
+                    Arguments = args,
+                    UseShellExecute = true,
+                    Verb = "runas",
+                    WindowStyle = ProcessWindowStyle.Hidden
+                })?.Dispose();
+            }
+            catch (System.ComponentModel.Win32Exception) { }
+    }
+
+    private static bool CanWriteToDirectory(string dir)
+    {
+        try
+        {
+            string probe = Path.Combine(dir, $".write_probe_{Guid.NewGuid():N}");
+            using (File.Create(probe, 1, FileOptions.DeleteOnClose)) { }
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     private static void TryPostInstallUserRegistration(
@@ -260,13 +315,13 @@ public static class AppInstaller
         if (createDesktopShortcut && Directory.Exists(desktopDir))
         {
             string lnkPath = Path.Combine(desktopDir, $"{AppDisplayName}.lnk");
-            CreateShortcut(lnkPath, InstalledExePath, InstallDir, "DS Hub — PlayStation Denetleyici Yöneticisi");
+            CreateShortcut(lnkPath, InstalledExePath, InstallDir, AppLocalization.T("Inst_ShortcutDesc"));
         }
 
         if (createStartMenuShortcut && Directory.Exists(startMenuDir))
         {
             string lnkPath = Path.Combine(startMenuDir, $"{AppDisplayName}.lnk");
-            CreateShortcut(lnkPath, InstalledExePath, InstallDir, "DS Hub — PlayStation Denetleyici Yöneticisi");
+            CreateShortcut(lnkPath, InstalledExePath, InstallDir, AppLocalization.T("Inst_ShortcutDesc"));
         }
 
         if (runAtStartup)
@@ -285,7 +340,7 @@ public static class AppInstaller
             if (key == null) return;
             key.SetValue("DisplayName", AppDisplayName);
             key.SetValue("Publisher", AppDisplayName);
-            key.SetValue("DisplayVersion", "1.0.0");
+            key.SetValue("DisplayVersion", AppUpdater.GetCurrentVersion().ToString(3));
             key.SetValue("DisplayIcon", $"{InstalledExePath},0");
             key.SetValue("InstallLocation", InstallDir);
             key.SetValue("UninstallString", $"\"{InstalledExePath}\" --uninstall");
@@ -295,7 +350,11 @@ public static class AppInstaller
         catch { }
     }
 
-    private static void StopOtherInstances()
+    /// <param name="excludePid">
+    /// PID of the process that launched an elevated worker. It must survive (it is waiting for the worker
+    /// and performs the per-user registration afterwards).
+    /// </param>
+    private static void StopOtherInstances(int excludePid = -1)
     {
         int myPid = Environment.ProcessId;
         foreach (string procName in new[] { "DSHub", "DS4Hub" })
@@ -304,10 +363,15 @@ public static class AppInstaller
             {
                 foreach (var p in Process.GetProcessesByName(procName))
                 {
-                    if (p.Id == myPid) continue;
+                    if (p.Id == myPid || p.Id == excludePid)
+                    {
+                        p.Dispose();
+                        continue;
+                    }
                     try
                     {
-                        p.Kill(entireProcessTree: true);
+                        // Only this instance - never its process tree (the tree may contain our own caller)
+                        p.Kill(entireProcessTree: false);
                         p.WaitForExit(2000);
                     }
                     catch { }

@@ -49,6 +49,7 @@ public sealed class Ds4BluetoothAudioStreamer : IDisposable
     private CancellationTokenSource? _cts;
     private Thread? _captureThread;
     private Thread? _senderThread;
+    private long _sessionGen;
 
     private volatile bool _isStreaming;
     private volatile bool _routeToSpeaker;
@@ -57,10 +58,11 @@ public sealed class Ds4BluetoothAudioStreamer : IDisposable
     private volatile bool _micArmed;
     private volatile bool _volumeMuted;
     private volatile bool _reopenRequested;
-    private volatile int _testChimeFramesRemaining;
+    private int _testChimeFramesRemaining;
     private int _testChimeTotalFrames;
-    private string _sourceName = string.Empty;
-    private string _statusMessage = string.Empty;
+    // Written by the capture thread, read by the UI thread
+    private volatile string _sourceName = string.Empty;
+    private volatile string _statusMessage = string.Empty;
     private long _packetsSent;
     private long _writeFailures;
     private long _underruns;
@@ -99,9 +101,33 @@ public sealed class Ds4BluetoothAudioStreamer : IDisposable
 
     public bool IsStreaming => _isStreaming;
 
+    private static readonly List<WeakReference<Ds4BluetoothAudioStreamer>> s_instances = new();
+
     public Ds4BluetoothAudioStreamer(Ds4HidTransport hid)
     {
         _hid = hid;
+        lock (s_instances) s_instances.Add(new WeakReference<Ds4BluetoothAudioStreamer>(this));
+    }
+
+    /// <summary>
+    /// Crash safety: un-mutes any PC output endpoint that a streamer muted for process loopback.
+    /// Called from the global unhandled-exception handlers so a crash never leaves the speakers muted.
+    /// </summary>
+    public static void EmergencyRestoreAllHostMutes()
+    {
+        Ds4BluetoothAudioStreamer[] live;
+        lock (s_instances)
+        {
+            live = s_instances
+                .Select(w => w.TryGetTarget(out var s) ? s : null)
+                .Where(s => s != null)
+                .Cast<Ds4BluetoothAudioStreamer>()
+                .ToArray();
+        }
+        foreach (var streamer in live)
+        {
+            try { streamer.RestoreHostOutputMute(); } catch { }
+        }
     }
 
     public void UpdateTarget(bool routeToSpeaker, int volumePercent)
@@ -114,8 +140,9 @@ public sealed class Ds4BluetoothAudioStreamer : IDisposable
 
     public void TriggerTestChime()
     {
-        _testChimeTotalFrames = 32000 * 900 / 1000; // 0.9 s at 32 kHz
-        _testChimeFramesRemaining = _testChimeTotalFrames;
+        int total = 32000 * 900 / 1000; // 0.9 s at 32 kHz
+        Volatile.Write(ref _testChimeTotalFrames, total);
+        Interlocked.Exchange(ref _testChimeFramesRemaining, total);
     }
 
     public BluetoothAudioStatus GetStatus()
@@ -161,6 +188,7 @@ public sealed class Ds4BluetoothAudioStreamer : IDisposable
         lock (_lifecycleLock)
         {
             if (_isStreaming) return;
+            long sessionGen = Interlocked.Increment(ref _sessionGen);
             _cts = new CancellationTokenSource();
             var token = _cts.Token;
             _isStreaming = true;
@@ -168,9 +196,9 @@ public sealed class Ds4BluetoothAudioStreamer : IDisposable
             Interlocked.Exchange(ref _writeFailures, 0);
             Interlocked.Exchange(ref _underruns, 0);
             Volatile.Write(ref _lastBtWriteMs, 0.0);
-            _statusMessage = "Bluetooth ses akışı başlatılıyor...";
+            _statusMessage = AppLocalization.T("BtA_Starting");
 
-            _captureThread = new Thread(() => CaptureThread(token))
+            _captureThread = new Thread(() => CaptureThread(token, sessionGen))
             {
                 IsBackground = true,
                 Priority = ThreadPriority.Highest,
@@ -178,7 +206,7 @@ public sealed class Ds4BluetoothAudioStreamer : IDisposable
             };
             _captureThread.SetApartmentState(ApartmentState.MTA);
 
-            _senderThread = new Thread(() => SenderThread(token))
+            _senderThread = new Thread(() => SenderThread(token, sessionGen))
             {
                 IsBackground = true,
                 Priority = ThreadPriority.Highest,
@@ -199,6 +227,7 @@ public sealed class Ds4BluetoothAudioStreamer : IDisposable
         lock (_lifecycleLock)
         {
             if (!_isStreaming && _captureThread == null && _senderThread == null) return;
+            Interlocked.Increment(ref _sessionGen);
             _isStreaming = false;
             cts = _cts;
             capThread = _captureThread;
@@ -209,8 +238,8 @@ public sealed class Ds4BluetoothAudioStreamer : IDisposable
         }
 
         try { cts?.Cancel(); } catch { }
-        try { capThread?.Join(800); } catch { }
-        try { sendThread?.Join(800); } catch { }
+        try { capThread?.Join(1500); } catch { }
+        try { sendThread?.Join(1500); } catch { }
         try { cts?.Dispose(); } catch { }
         RestoreHostOutputMute();
         _statusMessage = string.Empty;
@@ -221,7 +250,7 @@ public sealed class Ds4BluetoothAudioStreamer : IDisposable
     /// Completely decoupled from blocking Bluetooth HID writes so Windows Process Loopback's
     /// 10 ms (480-frame) internal buffer NEVER overflows or drops packets.
     /// </summary>
-    private void CaptureThread(CancellationToken ct)
+    private void CaptureThread(CancellationToken ct, long sessionGen)
     {
         uint mmcssTaskIndex = 0;
         IntPtr mmcssHandle = IntPtr.Zero;
@@ -251,7 +280,7 @@ public sealed class Ds4BluetoothAudioStreamer : IDisposable
                     {
                         _usingVirtualCable = true;
                         RestoreHostOutputMute(); // Laptop speakers stay completely independent!
-                        _sourceName = string.IsNullOrEmpty(vcName) ? "DS4 Sanal Çıkış (VB-CABLE)" : vcName;
+                        _sourceName = string.IsNullOrEmpty(vcName) ? AppLocalization.T("BtA_SourceVirtual") : vcName;
                     }
                     else
                     {
@@ -262,16 +291,21 @@ public sealed class Ds4BluetoothAudioStreamer : IDisposable
 
                         if (usedProcessLoopback)
                         {
+                            if (ct.IsCancellationRequested) break;
                             bool mutedHost = MuteHostOutputIfNeeded(out string hostName);
                             _sourceName = mutedHost
-                                ? (string.IsNullOrEmpty(hostName) ? "Sistem Sesi (PC Hoparlörü Sessiz)" : $"{hostName} (Sessiz)")
-                                : (string.IsNullOrEmpty(hostName) ? "Windows Sistem Sesi" : hostName);
+                                ? (string.IsNullOrEmpty(hostName) ? AppLocalization.T("BtA_SourceSystemMuted") : AppLocalization.F("BtA_SourceMuted", hostName))
+                                : (string.IsNullOrEmpty(hostName) ? AppLocalization.T("BtA_SourceSystem") : hostName);
                         }
-                        else if (!OpenDefaultLoopback(out audioClient, out captureClient, out srcRate, out srcChannels, out srcIsFloat, out srcBits, out _sourceName))
+                        else if (!OpenDefaultLoopback(out audioClient, out captureClient, out srcRate, out srcChannels, out srcIsFloat, out srcBits, out string defaultName))
                         {
-                            _statusMessage = "Windows ses yakalama açılamadı, tekrar deneniyor...";
+                            _statusMessage = AppLocalization.T("BtA_CaptureRetry");
                             Thread.Sleep(500);
                             continue;
+                        }
+                        else
+                        {
+                            _sourceName = defaultName;
                         }
                     }
 
@@ -285,7 +319,7 @@ public sealed class Ds4BluetoothAudioStreamer : IDisposable
                         _unprimedDataStartTicks = 0;
                     }
                     Volatile.Write(ref _rateAdjust, 0.0);
-                    _statusMessage = "Aktif";
+                    _statusMessage = AppLocalization.T("BtA_Active");
 
                     while (!ct.IsCancellationRequested && _hid.IsConnected &&
                            _hid.ConnectionType == Ds4ConnectionType.Bluetooth)
@@ -333,8 +367,11 @@ public sealed class Ds4BluetoothAudioStreamer : IDisposable
         }
         finally
         {
-            _usingVirtualCable = false;
-            RestoreHostOutputMute();
+            if (Volatile.Read(ref _sessionGen) == sessionGen)
+            {
+                _usingVirtualCable = false;
+                RestoreHostOutputMute();
+            }
             if (mmcssHandle != IntPtr.Zero)
             {
                 try { AvRevertMmThreadCharacteristics(mmcssHandle); } catch { }
@@ -347,7 +384,7 @@ public sealed class Ds4BluetoothAudioStreamer : IDisposable
     /// - 3.5mm AUX (Stereo): 2 frames × 109 B = 218 B every 8.0 ms (bitpool 48)
     /// - Internal Speaker (Mono): 4 frames × 56 B = 224 B every 16.0 ms (bitpool 24, native DS4 speaker profile)
     /// </summary>
-    private void SenderThread(CancellationToken ct)
+    private void SenderThread(CancellationToken ct, long sessionGen)
     {
         timeBeginPeriod(1);
         uint mmcssTaskIndex = 0;
@@ -388,10 +425,12 @@ public sealed class Ds4BluetoothAudioStreamer : IDisposable
                 if (now < nextSendTick)
                 {
                     double remainMs = (nextSendTick - now) * 1000.0 / Stopwatch.Frequency;
-                    if (remainMs > 2.2)
-                        Thread.Sleep((int)(remainMs - 1.6));
-                    else if (remainMs > 0.2)
-                        Thread.SpinWait(200);
+                    if (remainMs > 1.8)
+                        Thread.Sleep((int)Math.Max(1, remainMs - 1.2));
+                    else if (remainMs > 0.25)
+                        Thread.Sleep(0);
+                    else
+                        Thread.SpinWait(64);
                     continue;
                 }
 
@@ -440,7 +479,8 @@ public sealed class Ds4BluetoothAudioStreamer : IDisposable
                 try { AvRevertMmThreadCharacteristics(mmcssHandle); } catch { }
             }
             timeEndPeriod(1);
-            _isStreaming = false;
+            if (Volatile.Read(ref _sessionGen) == sessionGen)
+                _isStreaming = false;
         }
     }
 
@@ -494,10 +534,11 @@ public sealed class Ds4BluetoothAudioStreamer : IDisposable
 
     private void FillPacketPcm(short[] dstStereo, int sampleCount, long nowTicks)
     {
-        int chimeLeft = _testChimeFramesRemaining;
-        if (chimeLeft > 0)
+        int chimeInitial = Volatile.Read(ref _testChimeFramesRemaining);
+        if (chimeInitial > 0)
         {
-            int total = _testChimeTotalFrames;
+            int chimeLeft = chimeInitial;
+            int total = Volatile.Read(ref _testChimeTotalFrames);
             for (int i = 0; i < sampleCount; i++)
             {
                 if (chimeLeft > 0)
@@ -534,7 +575,8 @@ public sealed class Ds4BluetoothAudioStreamer : IDisposable
                     dstStereo[i * 2 + 1] = 0;
                 }
             }
-            _testChimeFramesRemaining = chimeLeft;
+            // Only commit decrement if TriggerTestChime didn't restart a fresh chime concurrently
+            Interlocked.CompareExchange(ref _testChimeFramesRemaining, chimeLeft, chimeInitial);
             lock (_ringLock)
             {
                 ClearRingUnlocked();
@@ -639,7 +681,11 @@ public sealed class Ds4BluetoothAudioStreamer : IDisposable
 
     private bool DrainLoopback(IWasapiCaptureClient capture, int srcRate, int srcChannels, bool srcIsFloat, int srcBits)
     {
+        // Guard against a bogus mix format (0 Hz / 0 channels): a zero or negative ratio would make the
+        // resampler loop forever on this high-priority "Pro Audio" thread.
+        if (srcRate <= 0 || srcChannels <= 0) return false;
         double ratio = (srcRate / 32000.0) * (1.0 + Volatile.Read(ref _rateAdjust));
+        if (!(ratio > 0.01) || double.IsNaN(ratio)) return false;
         bool muted = _volumeMuted;
 
         while (true)
@@ -779,11 +825,25 @@ public sealed class Ds4BluetoothAudioStreamer : IDisposable
             left = ip[0] / 2147483648f;
             right = (channels >= 2 ? ip[1] : ip[0]) / 2147483648f;
         }
+        else if (bits == 24)
+        {
+            // Packed 24-bit little-endian PCM (3 bytes per sample)
+            byte* bp = (byte*)ptr + (long)frameIndex * channels * 3;
+            left = Read24(bp);
+            right = channels >= 2 ? Read24(bp + 3) : left;
+        }
         else
         {
             left = 0f;
             right = 0f;
         }
+    }
+
+    private static unsafe float Read24(byte* p)
+    {
+        int v = p[0] | (p[1] << 8) | (p[2] << 16);
+        if ((v & 0x800000) != 0) v |= unchecked((int)0xFF000000); // sign-extend
+        return v / 8388608f;
     }
 
     private void PushRingSampleUnlocked(short l, short r)
@@ -835,6 +895,7 @@ public sealed class Ds4BluetoothAudioStreamer : IDisposable
         IWasapiDevice? targetDev = null;
         IntPtr fmtPtr = IntPtr.Zero;
         bool useLoopback = false;
+        bool ok = false;
 
         try
         {
@@ -920,18 +981,17 @@ public sealed class Ds4BluetoothAudioStreamer : IDisposable
             if (client.Start() != 0)
                 return false;
 
+            ok = true;
             return true;
         }
         catch
         {
-            try { captureEvent?.Dispose(); } catch { }
-            captureEvent = null;
-            if (capture != null) { try { Marshal.ReleaseComObject(capture); } catch { } capture = null; }
-            if (client != null) { try { Marshal.ReleaseComObject(client); } catch { } client = null; }
             return false;
         }
         finally
         {
+            // Release partially-initialized WASAPI objects on every failure path (not only on exceptions)
+            if (!ok) ReleaseCaptureObjects(ref client, ref capture, ref captureEvent);
             if (fmtPtr != IntPtr.Zero) Marshal.FreeCoTaskMem(fmtPtr);
             if (targetDev != null) try { Marshal.ReleaseComObject(targetDev); } catch { }
             if (enumerator != null) try { Marshal.ReleaseComObject(enumerator); } catch { }
@@ -1023,6 +1083,7 @@ public sealed class Ds4BluetoothAudioStreamer : IDisposable
         IntPtr pPropVar = IntPtr.Zero;
         IntPtr pFmt = IntPtr.Zero;
         IActivateAudioInterfaceAsyncOperation? asyncOp = null;
+        bool ok = false;
 
         try
         {
@@ -1060,7 +1121,10 @@ public sealed class Ds4BluetoothAudioStreamer : IDisposable
             if (hr != 0) return false;
 
             if (!handler.Wait(2000) || handler.ActivateHr != 0 || handler.ActivatedClient == null)
+            {
+                handler.Abandon();
                 return false;
+            }
 
             client = handler.ActivatedClient;
 
@@ -1129,18 +1193,16 @@ public sealed class Ds4BluetoothAudioStreamer : IDisposable
             if (client.Start() != 0)
                 return false;
 
+            ok = true;
             return true;
         }
         catch
         {
-            try { captureEvent?.Dispose(); } catch { }
-            captureEvent = null;
-            if (capture != null) { try { Marshal.ReleaseComObject(capture); } catch { } capture = null; }
-            if (client != null) { try { Marshal.ReleaseComObject(client); } catch { } client = null; }
             return false;
         }
         finally
         {
+            if (!ok) ReleaseCaptureObjects(ref client, ref capture, ref captureEvent);
             if (asyncOp != null) try { Marshal.ReleaseComObject(asyncOp); } catch { }
             if (pFmt != IntPtr.Zero) Marshal.FreeHGlobal(pFmt);
             if (pPropVar != IntPtr.Zero) Marshal.FreeHGlobal(pPropVar);
@@ -1255,6 +1317,7 @@ public sealed class Ds4BluetoothAudioStreamer : IDisposable
         IWasapiEnumerator? enumerator = null;
         IWasapiDevice? dev = null;
         IntPtr fmtPtr = IntPtr.Zero;
+        bool ok = false;
 
         try
         {
@@ -1304,20 +1367,35 @@ public sealed class Ds4BluetoothAudioStreamer : IDisposable
             if (client.Start() != 0)
                 return false;
 
+            ok = true;
             return true;
         }
         catch
         {
-            if (capture != null) { try { Marshal.ReleaseComObject(capture); } catch { } capture = null; }
-            if (client != null) { try { Marshal.ReleaseComObject(client); } catch { } client = null; }
             return false;
         }
         finally
         {
+            if (!ok)
+            {
+                AutoResetEvent? noEvent = null;
+                ReleaseCaptureObjects(ref client, ref capture, ref noEvent);
+            }
             if (fmtPtr != IntPtr.Zero) Marshal.FreeCoTaskMem(fmtPtr);
             if (dev != null) try { Marshal.ReleaseComObject(dev); } catch { }
             if (enumerator != null) try { Marshal.ReleaseComObject(enumerator); } catch { }
         }
+    }
+
+    private static void ReleaseCaptureObjects(
+        ref IWasapiClient? client,
+        ref IWasapiCaptureClient? capture,
+        ref AutoResetEvent? captureEvent)
+    {
+        try { captureEvent?.Dispose(); } catch { }
+        captureEvent = null;
+        if (capture != null) { try { Marshal.ReleaseComObject(capture); } catch { } capture = null; }
+        if (client != null) { try { Marshal.ReleaseComObject(client); } catch { } client = null; }
     }
 
     private static string ReadDeviceFriendlyName(IWasapiDevice dev)
@@ -1376,17 +1454,26 @@ public sealed class Ds4BluetoothAudioStreamer : IDisposable
     private sealed class ProcessLoopbackActivationHandler : IActivateAudioInterfaceCompletionHandler, IAgileObject, IDisposable
     {
         private readonly ManualResetEventSlim _done = new(false);
+        private readonly object _sync = new();
+        private bool _abandoned;
         public int ActivateHr { get; private set; } = -1;
         public IWasapiClient? ActivatedClient { get; private set; }
 
         public int ActivateCompleted(IActivateAudioInterfaceAsyncOperation activateOperation)
         {
+            object? iface = null;
             try
             {
-                int hr = activateOperation.GetActivateResult(out int actHr, out object? iface);
-                ActivateHr = hr == 0 ? actHr : hr;
-                if (ActivateHr == 0 && iface != null)
-                    ActivatedClient = (IWasapiClient)iface;
+                int hr = activateOperation.GetActivateResult(out int actHr, out iface);
+                lock (_sync)
+                {
+                    ActivateHr = hr == 0 ? actHr : hr;
+                    if (!_abandoned && ActivateHr == 0 && iface != null)
+                    {
+                        ActivatedClient = (IWasapiClient)iface;
+                        iface = null; // ownership transferred to the waiting caller
+                    }
+                }
             }
             catch
             {
@@ -1394,13 +1481,41 @@ public sealed class Ds4BluetoothAudioStreamer : IDisposable
             }
             finally
             {
+                // Late completion after the caller gave up (or a failed result): release the COM object here
+                if (iface != null && Marshal.IsComObject(iface))
+                {
+                    try { Marshal.ReleaseComObject(iface); } catch { }
+                }
                 try { _done.Set(); } catch { }
             }
             return 0;
         }
 
         public bool Wait(int timeoutMs) => _done.Wait(timeoutMs);
-        public void Dispose() => _done.Dispose();
+
+        /// <summary>
+        /// Called when the caller stops waiting (timeout/failure). Any client delivered later is released
+        /// by <see cref="ActivateCompleted"/> instead of leaking.
+        /// </summary>
+        public void Abandon()
+        {
+            IWasapiClient? late;
+            lock (_sync)
+            {
+                _abandoned = true;
+                late = ActivatedClient;
+                ActivatedClient = null;
+            }
+            if (late != null)
+            {
+                try { Marshal.ReleaseComObject(late); } catch { }
+            }
+        }
+
+        public void Dispose()
+        {
+            try { _done.Dispose(); } catch { }
+        }
     }
 
     [StructLayout(LayoutKind.Sequential)]

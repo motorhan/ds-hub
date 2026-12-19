@@ -1,6 +1,4 @@
-using System.Runtime.InteropServices;
 using System.Windows;
-using System.Windows.Interop;
 using DS4Hub.Core;
 using DS4Hub.Models;
 
@@ -27,11 +25,15 @@ public partial class InstallWindow : Window
         AppLocalization.ApplyLanguage(_settings.Language);
 
         InitializeComponent();
-        SourceInitialized += (_, _) => EnableWindows11DarkTitleBar();
+        SourceInitialized += (_, _) => WindowChrome11.ApplyDarkTitleBar(this);
 
         SelectLangRadio(_settings.Language);
         _loadingLang = false;
         RefreshDynamicTitles();
+        StartupToggle.IsChecked = _settings.RunAtStartup || StartupToggle.IsChecked == true;
+
+        // Closing mid-install would kill the window the elevated worker reports back to
+        Closing += (_, args) => { if (_installing) args.Cancel = true; };
     }
 
     private void SelectLangRadio(string lang)
@@ -63,35 +65,86 @@ public partial class InstallWindow : Window
         }
     }
 
-    private void InstallBtn_Click(object sender, RoutedEventArgs e)
-    {
-        _settings.Save();
+    private bool _installing;
 
-        InstallBtn.IsEnabled = false;
-        RunPortableBtn.IsEnabled = false;
-        InstallBtn.Content = AppLocalization.T("Install_Installing");
-        StatusText.Visibility = Visibility.Collapsed;
+    private async void InstallBtn_Click(object sender, RoutedEventArgs e)
+    {
+        if (_installing) return;
+        _installing = true;
 
         bool desktop = DesktopShortcutToggle.IsChecked == true;
         bool startMenu = StartMenuToggle.IsChecked == true;
         bool startup = StartupToggle.IsChecked == true;
 
-        bool ok = AppInstaller.InstallToC(desktop, startMenu, startup, out string error);
-        if (ok)
+        // Persist the choices (incl. "run at startup") before installing
+        _settings.RunAtStartup = startup;
+        _settings.Save();
+
+        InstallBtn.IsEnabled = false;
+        RunPortableBtn.IsEnabled = false;
+        SetLangRadiosEnabled(false);
+        InstallBtn.Content = AppLocalization.T("Install_Installing");
+        StatusText.Visibility = Visibility.Collapsed;
+
+        try
         {
-            AppInstaller.LaunchInstalledApp();
-            Choice = InstallDialogChoice.InstalledAndLaunched;
-            DialogResult = true;
-            Close();
-        }
-        else
-        {
+            // Copy, process shutdown and the UAC worker wait can take ~30 s: keep the window responsive
+            var (ok, error) = await RunOnStaThread(() =>
+            {
+                bool success = AppInstaller.InstallToC(desktop, startMenu, startup, out string err);
+                return (success, err);
+            });
+
+            if (ok)
+            {
+                AppInstaller.LaunchInstalledApp();
+                Choice = InstallDialogChoice.InstalledAndLaunched;
+                // Clear _installing BEFORE setting DialogResult, otherwise the Closing guard cancels it
+                _installing = false;
+                DialogResult = true;
+                return;
+            }
+
             StatusText.Text = string.IsNullOrEmpty(error) ? AppLocalization.T("Install_Failed") : error;
-            StatusText.Visibility = Visibility.Visible;
-            InstallBtn.IsEnabled = true;
-            RunPortableBtn.IsEnabled = true;
-            RefreshDynamicTitles();
         }
+        catch (Exception ex)
+        {
+            StatusText.Text = ex.Message;
+        }
+        finally
+        {
+            _installing = false;
+        }
+
+        StatusText.Visibility = Visibility.Visible;
+        InstallBtn.IsEnabled = true;
+        RunPortableBtn.IsEnabled = true;
+        SetLangRadiosEnabled(true);
+        RefreshDynamicTitles();
+    }
+
+    private void SetLangRadiosEnabled(bool enabled)
+    {
+        LangTrRadio.IsEnabled = enabled;
+        LangEnRadio.IsEnabled = enabled;
+        LangDeRadio.IsEnabled = enabled;
+        LangEsRadio.IsEnabled = enabled;
+        LangJaRadio.IsEnabled = enabled;
+    }
+
+    /// <summary>Shell link creation (IShellLink COM) needs an STA thread; the UI thread must stay free.</summary>
+    private static Task<T> RunOnStaThread<T>(Func<T> work)
+    {
+        var tcs = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var thread = new Thread(() =>
+        {
+            try { tcs.SetResult(work()); }
+            catch (Exception ex) { tcs.SetException(ex); }
+        })
+        { IsBackground = true, Name = "DSHub-Install" };
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        return tcs.Task;
     }
 
     private void RunPortableBtn_Click(object sender, RoutedEventArgs e)
@@ -102,19 +155,4 @@ public partial class InstallWindow : Window
         Close();
     }
 
-    [DllImport("dwmapi.dll", PreserveSig = true)]
-    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
-
-    private void EnableWindows11DarkTitleBar()
-    {
-        try
-        {
-            var hwnd = new WindowInteropHelper(this).Handle;
-            int useDark = 1;
-            DwmSetWindowAttribute(hwnd, 20, ref useDark, sizeof(int));
-            int cornerPref = 2;
-            DwmSetWindowAttribute(hwnd, 33, ref cornerPref, sizeof(int));
-        }
-        catch { }
-    }
 }

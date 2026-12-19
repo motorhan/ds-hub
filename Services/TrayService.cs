@@ -17,8 +17,11 @@ public sealed class TrayService : IDisposable
     private readonly ToolStripMenuItem _switchAudioItem;
     private readonly ToolStripMenuItem _toggleRunItem;
     private readonly ToolStripMenuItem _exitItem;
+    private readonly ContextMenuStrip _menu;
     private readonly Icon _connectedIcon;
     private readonly Icon _disconnectedIcon;
+    private string _lastIconText = string.Empty;
+    private Icon? _lastIcon;
 
     public event Action? OpenRequested;
     public event Action<VirtualOutputMode>? ModeChanged;
@@ -33,6 +36,7 @@ public sealed class TrayService : IDisposable
         _disconnectedIcon = CreateTrayIcon(connected: false);
 
         var menu = new ContextMenuStrip();
+        _menu = menu;
         _statusItem = new ToolStripMenuItem(AppLocalization.T("Tray_Waiting")) { Enabled = false };
         _openItem = new ToolStripMenuItem(AppLocalization.T("Tray_Open"));
         _openItem.Click += (_, _) => OpenRequested?.Invoke();
@@ -85,6 +89,26 @@ public sealed class TrayService : IDisposable
         _ds4Item.Text = AppLocalization.T("Tray_Ds4");
         _switchAudioItem.Text = AppLocalization.T("Tray_SwitchAudio");
         _exitItem.Text = AppLocalization.T("Tray_Exit");
+        _toggleRunItem.Text = AppLocalization.T("Tray_Stop");
+        _micMuteItem.Text = AppLocalization.T("Tray_MuteMic");
+        _statusItem.Text = AppLocalization.T("Tray_Waiting");
+        _lastIconText = string.Empty; // force the next UpdateState() to rewrite the tooltip
+    }
+
+    /// <summary>Only touch the shell icon/tooltip when they actually change (each set is a Shell_NotifyIcon call).</summary>
+    private void SetIcon(Icon icon, string text)
+    {
+        if (text.Length > 63) text = text[..63];
+        if (!ReferenceEquals(icon, _lastIcon))
+        {
+            _notifyIcon.Icon = icon;
+            _lastIcon = icon;
+        }
+        if (!string.Equals(text, _lastIconText, StringComparison.Ordinal))
+        {
+            _notifyIcon.Text = text;
+            _lastIconText = text;
+        }
     }
 
     public void UpdateState(in ControllerState state, bool isRunning, VirtualOutputMode mode, bool micMuted = false, int connectedCount = 0, int activeSlotNumber = 1, bool audioDriverInstalled = false)
@@ -101,26 +125,26 @@ public sealed class TrayService : IDisposable
 
         if (connectedCount > 1)
         {
-            string text = $"DS Hub • {connectedCount}";
-            _notifyIcon.Icon = _connectedIcon;
-            _notifyIcon.Text = text.Length > 63 ? text[..63] : text;
+            SetIcon(_connectedIcon, $"DS Hub • {connectedCount}");
             _statusItem.Text = AppLocalization.F("Status_MultiConnected", connectedCount, AppLocalization.F("Slot_Label", activeSlotNumber), "USB/BT");
         }
         else if (state.IsConnected)
         {
             string conn = state.ConnectionType == Ds4ConnectionType.Bluetooth ? "BT" : "USB";
-            string model = state.Model is ControllerModel.DualSense or ControllerModel.DualSenseEdge ? "DS5" : "DS4";
-            string text = $"DS Hub • {model} {conn} • {state.BatteryPercent}%";
-            _notifyIcon.Icon = _connectedIcon;
-            _notifyIcon.Text = text.Length > 63 ? text[..63] : text;
-            _statusItem.Text = $"{model} ({conn}) — {state.BatteryPercent}%";
+            string model = state.Model switch
+            {
+                ControllerModel.DualSenseEdge => "Edge",
+                ControllerModel.DualSense => "DS5",
+                _ => "DS4"
+            };
+            string pct = AppLocalization.Pct(state.BatteryPercent);
+            SetIcon(_connectedIcon, $"DS Hub • {model} {conn} • {pct}");
+            _statusItem.Text = $"{model} ({conn}) — {pct}";
         }
         else
         {
-            _notifyIcon.Icon = _disconnectedIcon;
             string status = AppLocalization.T(isRunning ? "Status_Searching" : "Status_Stopped");
-            string text = $"DS Hub • {status}";
-            _notifyIcon.Text = text.Length > 63 ? text[..63] : text;
+            SetIcon(_disconnectedIcon, $"DS Hub • {status}");
             _statusItem.Text = status;
         }
     }
@@ -146,13 +170,27 @@ public sealed class TrayService : IDisposable
         using var dotBrush = new SolidBrush(connected ? Color.FromArgb(34, 197, 94) : Color.FromArgb(148, 163, 184));
         g.FillEllipse(dotBrush, 21, 21, 9, 9);
 
-        return Icon.FromHandle(bmp.GetHicon());
+        // Icon.FromHandle does not own the HICON: clone into a managed icon and destroy the native handle
+        IntPtr hIcon = bmp.GetHicon();
+        try
+        {
+            using var tmp = Icon.FromHandle(hIcon);
+            return (Icon)tmp.Clone();
+        }
+        finally
+        {
+            DestroyIcon(hIcon);
+        }
     }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll", SetLastError = true)]
+    private static extern bool DestroyIcon(IntPtr hIcon);
 
     public void Dispose()
     {
         _notifyIcon.Visible = false;
         _notifyIcon.Dispose();
+        _menu.Dispose();
         _connectedIcon.Dispose();
         _disconnectedIcon.Dispose();
     }

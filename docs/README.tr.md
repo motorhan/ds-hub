@@ -8,6 +8,7 @@
 [![Sürüm](https://img.shields.io/github/v/release/motorhan/ds-hub?style=flat-square&color=4F8CFF)](https://github.com/motorhan/ds-hub/releases/latest)
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-0078D6?style=flat-square)](https://github.com/motorhan/ds-hub/releases/latest)
 [![.NET](https://img.shields.io/badge/.NET-10.0%20WPF-512BD4?style=flat-square)](https://dotnet.microsoft.com/)
+[![Lisans](https://img.shields.io/badge/Lisans-GPL--3.0-blue?style=flat-square)](../LICENSE)
 
 🌐 [**Resmi Web Sitesi**](https://dshub.orhanunal.com.tr/) · [English](../README.md) · **Türkçe** · [Deutsch](README.de.md) · [Español](README.es.md) · [日本語](README.ja.md)
 
@@ -17,48 +18,60 @@
 
 ## Genel Bakış
 
-**DS Hub**, **PlayStation DualShock 4 (v1 / v2)** ve **DualSense / DualSense Edge (PS5)** denetleyicilerini Windows üzerinde USB ve Bluetooth ile yönetmek için tasarlanmış, **dahili çevrimdışı sürücü paketlerine** sahip tek dosya modern bir masaüstü uygulamasıdır. Aynı anda **4 denetleyiciye kadar** destek sunar.
+**DS Hub**, **PlayStation DualShock 4 (v1 / v2)** ve **DualSense / DualSense Edge (PS5)** kontrolcülerini USB ve Bluetooth üzerinden yöneten hafif ve modern bir Windows masaüstü uygulamasıdır. Tek bir bağımsız exe ile **aynı anda 4 kontrolcüye** kadar destekler.
 
 ## Özellikler
 
-- **Çevrimdışı Otomatik Sürücü Kurulumu** — Hem **ViGEmBus v1.22.0** hem de **VB-CABLE** sürücüleri `DSHub.exe` içine gömülüdür; ilk açılışta eksik sürücüler tek yönetici (UAC) onayıyla çevrimdışı otomatik kurulur.
-- **Donanıma Duyarlı Dinamik Arayüz** — **DualShock 4 v1**, **DualShock 4 v2**, **DualSense** ve **DualSense Edge** modellerini ve USB/Bluetooth bağlantısını otomatik tanır; yalnızca ilgili kolun desteklediği sekme ve ayarları açar.
-- **Dinamik Çoklu Kol Çubuğu (4 Kola Kadar)** — Kaydırma çubuğu olmayan sabit boyutlu pencerede yalnızca bağlı kontrolcüleri; model revizyonu, bağlantı türü, canlı pil durumu ve ışık çubuğu rengiyle gösterir.
-- **Sanal Denetleyici Modları** — ViGEmBus altyapısıyla **Xbox 360 (XInput)** ve **DualShock 4** sanal çıkışları arasında anında geçiş yapın.
-- **DualSense (PS5) Kontrolleri** — Bağımsız L2/R2 güç ayarlı **Uyarlanabilir Tetikler** (`Kapalı`, `Direnç`, `Silah`, `Titreşim`, `Yay`), Oyuncu LED sayısı & parlaklığı, Mute LED modları ve haptik titreşim modu seçimi. *(DualSense sekmesi yalnızca DualSense / Edge bağlıyken açılır.)*
-- **Işık Çubuğu & %20'lik 5 Kademeli Pil Rengi** — Tam HSV renk paleti, son kullanılan renkler, parlaklık ayarı, LED kapatma ve **%20'lik dilimlerle otomatik pil rengi** (`%81–100`, `%61–80`, `%41–60`, `%21–40`, `%0–20` ve şarj göstergesi).
-- **Dokunmatik Yüzey (Fare Modu)** — Touchpad'i Windows faresi olarak kullanın; tek dokunuş sol tık, çift dokunuş sağ tık ve ayarlanabilir hassasiyet.
-- **Ses & Mikrofon Yönetimi** — **DS4 v2** ve **DualSense / Edge** üzerinde yerel USB ses kartı desteği (DualSense dahili mikrofon, 3.5mm AUX mikrofon, Yankı & Gürültü önleme DSP), ayrıca dahili **VB-CABLE** ile DS4 Bluetooth kablosuz ses çıkışı (Bluetooth ses menüsü sürücü kurulmadan kilitlidir; Bluetooth mikrofon için 3.5mm mikrofonlu kulaklık gerektirir).
-- **Hızlı Kapatma Kısayolu** — Bluetooth ile bağlı kontrolcüyü anında kapatmak için **`Options + PS`** tuşlarına basın.
-- **Profiller & Canlı Test** — Hazır (`Varsayılan`, `FPS`, `Yarış`) ve özel kullanıcı profilleri, ölü bölge (deadzone) ayarı ve modele uyumlu canlı analog/tetik/tuş & titreşim testi.
-- **5 Dilde Arayüz & Kurulum** — Kurulum sırasında veya Ayarlar üzerinden **Türkçe**, **English**, **Deutsch**, **Español** ve **日本語** dilleri arasında anlık geçiş yapın.
-- **Otomatik Güncelleme Kontrolü** — Açılışta GitHub Releases üzerinden son sürümü sessizce kontrol eder; yeni sürüm varsa kompakt pencereden tek tıkla günceller.
-- **Tek Dosya & Sistem Tepsisi** — Ek .NET kurulumu gerektirmeyen tek dosya `DSHub.exe`, `C:\DS Hub` dizinine tek tıkla kurulum, taşınabilir mod (`--portable`), Windows başlangıcında çalışma, klavye odak desteği ve sistem tepsisi kısayolları.
+- **Dahili Çevrimdışı Kontrolcü Sürücüsü** — **ViGEmBus v1.22.0**, `DSHub.exe` içine gömülüdür ve ilk açılışta tek bir UAC onayıyla çevrimdışı kurulur. Atlarsanız sonraki açılışta tekrar sorulur (veya *Ayarlar*'dan istediğiniz zaman kurabilirsiniz).
+- **Donanıma Duyarlı Arayüz** — **DualShock 4 v1**, **DualShock 4 v2**, **DualSense** ve **DualSense Edge**'i USB veya Bluetooth üzerinden algılar; yalnızca o donanım ve bağlantının desteklediği sekme ve ayarları gösterir.
+- **Dinamik Çoklu Kontrolcü Çubuğu (4 yuva)** — Bağlı kontrolcüleri yuva numarası, model, bağlantı türü, canlı pil, şarj durumu ve ışık çubuğu rengiyle gösterir.
+- **Sanal Kontrolcü Emülasyonu** — ViGEmBus ile **Xbox 360 (XInput)** ve **DualShock 4** sanal çıkışları arasında geçiş.
+- **DualSense (PS5) Kontrolleri** — L2/R2 için bağımsız güçte gerçek zamanlı **Uyarlanabilir Tetikler** (`Kapalı`, `Direnç`, `Silah`, `Titreşim`, `Yay`), oyuncu LED sayısı & parlaklığı, susturma LED modları ve Hassas/Klasik haptik titreşim. *(DualSense sekmesi bir DualSense / Edge bağlandığında otomatik görünür.)*
+- **Işık Çubuğu & 5 Kademeli Pil Modu** — HSV renk seçici, son renkler, parlaklık, LED kapatma ve **%20 adımlı otomatik pil renkleri** (`%81–100`, `%61–80`, `%41–60`, `%21–40`, `%0–20` ve şarj rengi).
+- **Dokunmatik Fare** — Dokunmatik yüzeyi Windows faresi olarak kullanın: tek parmak dokunma = sol tık (çift tıklama destekli), iki parmak dokunma = sağ tık, ayarlanabilir hassasiyet.
+- **Ses & Mikrofon**
+  - **DS4 v2** ve **DualSense / Edge** üzerinde yerel USB ses (DualSense dahili mikrofonu, 3.5 mm AUX mikrofon ve Yankı/Gürültü engelleme dahil). DualSense ses ve mikrofonu **yalnızca USB** ile çalışır (Windows Bluetooth bunları taşımaz); DS4 v1'de USB ses yoktur.
+  - Ücretsiz **VB-CABLE** sanal ses sürücüsüyle kontrolcünün 3.5 mm jakına **DS4 Bluetooth kablosuz ses** (aşağıya bakın). DS4 Bluetooth **mikrofonu Windows Bluetooth HID tarafından desteklenmez** — mikrofon için USB ile bağlayın.
+  - *PC Sesine Dön*, *Windows Ses Ayarları* ve ses otomasyonu anahtarları, kontrolcü sesi olmasa bile her zaman kullanılabilir.
+- **Profiller & Canlı Test** — 5 yerleşik profil (**Varsayılan**, **FPS**, **Yarış**, **Hikaye (PS)**, **Pil Tasarrufu**) ve kendi özel profilleriniz (*Enter* ile kaydedin), ayrı sol/sağ ölü bölge ve modele duyarlı canlı analog/tetik/tuş & titreşim testi.
+- **5 Dil** — **English**, **Türkçe**, **Deutsch**, **Español**, **日本語**. İlk açılışta Windows görüntüleme dili otomatik seçilir; *Ayarlar*'dan veya kurulum penceresinden istediğiniz zaman değiştirin.
+- **Doğrulamalı Otomatik Güncelleme** — Açılışta GitHub Releases'ı kontrol eder ve tek tıkla uygulama içi güncelleme sunar. İndirilen dosya uygulanmadan önce sürümün **SHA-256** özetiyle doğrulanır; güncellenen uygulama normal (yönetici olmayan) kullanıcıyla yeniden başlatılır ve geçici dosyalar temizlenir.
+- **Sağlam & Erişilebilir** — Yedekli atomik ayar kaydı, `%LOCALAPPDATA%\DS Hub\crash.log` çökme günlüğü (Bluetooth ses sırasında çökme olursa PC hoparlörünün sesi geri açılır), küçük ekran / yüksek DPI'da kaydırılabilen yeniden boyutlandırılabilir pencere, tam klavye gezintisi ve anahtar/kaydırıcılar için ekran okuyucu adları.
+- **Tek Dosya & Sistem Tepsisi** — İsteğe bağlı tek tıkla `C:\DS Hub` kurulumu, taşınabilir mod, Windows başlangıç seçeneği ve sistem tepsisi kontrolleri.
 
-## İndirme ve Kurulum
+## v1.1 Yenilikleri
 
-1. [**Son Sürüm**](https://github.com/motorhan/ds-hub/releases/latest) sayfasından veya [**Resmi Web Sitesinden**](https://dshub.orhanunal.com.tr/) **`DSHub.exe`** dosyasını indirin.
-2. `DSHub.exe` dosyasını doğrudan çalıştırın — ek bir `.NET` kurulumu veya harici sürücü indirmesi gerekmez.
-3. **Tek tıkla kurulum** (`C:\DS Hub` + Masaüstü/Başlat Menüsü kısayolları) veya **Kurmadan Aç (Taşınabilir)** seçeneğini seçin.
-4. İlk açılışta DS Hub eksik sürücüleri otomatik algılar ve dahili **ViGEmBus** ile **VB-CABLE** sürücülerini tek UAC onayıyla çevrimdışı kurar.
+- **5 Dilli Arayüz & Otomatik Dil Algılama** — İlk açılışta Windows dilini tanıyan tam uygulama içi ve kurulum yerelleştirmesi (`EN`, `TR`, `DE`, `ES`, `JA`).
+- **SHA-256 Doğrulamalı Otomatik Güncelleyici** — Açılışta ve *Ayarlar*'dan GitHub Releases kontrolü, uygulamadan önce SHA-256 doğrulaması, UAC sonrası yönetici olmayan yeniden başlatma ve geçici dosya temizliği.
+- **Güvenlik & Kararlılık Sertleştirmesi** — Yükseltilmiş kurulum/sürücü/güncelleme yollarının güvenliği, WinMM ses & HID overlapped I/O yarış düzeltmeleri, Bluetooth ses/sessize alma kenar durumları, atomik ayar kaydı ve çökme koruması.
+- **Arayüz, Erişilebilirlik & Lisans** — Kaydırılabilir/boyutlandırılabilir pencereler, klavye erişimli HSV renk seçici & kaydırıcılar, iyileştirilmiş dokunmatik tık algılama, GPL-3.0 `LICENSE` + `THIRD_PARTY_NOTICES.md` ve resmi VB-CABLE yönlendirmesi.
 
-## Kısayollar ve Komut Satırı Parametreleri
+## İndirme & Kurulum
+
+1. **`DSHub.exe`**'yi [**Son Sürüm**](https://github.com/motorhan/ds-hub/releases/latest) sayfasından veya [**Resmi Web Sitesi**](https://dshub.orhanunal.com.tr/)'nden indirin; isterseniz SHA-256 özetini sürüm / sitedeki değerle karşılaştırın.
+2. `DSHub.exe`'yi çalıştırın — ayrıca .NET çalışma zamanı gerekmez.
+3. **`C:\DS Hub`'a Kur** (Masaüstü / Başlat menüsü kısayolları, isteğe bağlı otomatik başlatma) veya **Kurmadan Aç** seçin.
+4. İlk açılışta DS Hub dahili **ViGEmBus** sürücüsünü çevrimdışı kurar (tek UAC onayı).
+5. *(İsteğe bağlı, yalnızca DS4 Bluetooth ses için)* DS Hub'da **VB-CABLE'ı İndir**'e tıklayın. Resmi [VB-Audio sayfası](https://vb-audio.com/Cable/) açılır; kurulumdan sonra (yeniden başlatma istenebilir) DS Hub sürücüyü otomatik algılar.
+
+> **VB-CABLE neden gömülü değil?** VB-CABLE, VB-Audio Software'in bağış tabanlı (donationware) yazılımıdır ve lisansı üçüncü taraf uygulamaların içinde yeniden dağıtılmasına izin vermez; bu yüzden DS Hub resmi indirme sayfasına yönlendirir.
+
+## Kısayollar & Komut Satırı
 
 | Kısayol / Parametre | İşlev |
 | :--- | :--- |
-| `Options + PS` (Kontrolcü) | Bluetooth ile bağlı kontrolcüyü anında kapatır |
-| `DSHub.exe --portable` | Kurulum ekranını göstermeden taşınabilir olarak başlatır |
+| `Options + PS` (kontrolcü) | Bluetooth kontrolcüyü anında kapatır / bağlantısını keser |
+| `DSHub.exe --portable` | Kurulum penceresini göstermeden çalıştırır |
 | `DSHub.exe --minimized` | Sistem tepsisinde küçültülmüş başlatır |
 | `DSHub.exe --setup` | Kurulum penceresini açar |
-| `DSHub.exe --uninstall` | DS Hub'ı ve kısayollarını kaldırır |
+| `DSHub.exe --uninstall` | DS Hub'ı ve kısayolları kaldırır (*Windows Ayarlar → Uygulamalar*'dan da yapılabilir) |
 
 ## Kaynaktan Derleme
 
-Windows x64 üzerinde **.NET 10 SDK** gerektirir:
+Windows x64 üzerinde **.NET 10 SDK** gerekir:
 
 ```powershell
 dotnet publish DS4Hub.csproj -c Release -r win-x64 --self-contained true `
-  -p:RestoreConfigFile=NuGet\NuGet.Config `
   -p:PublishSingleFile=true `
   -p:IncludeNativeLibrariesForSelfExtract=true `
   -p:EnableCompressionInSingleFile=true `
@@ -66,4 +79,13 @@ dotnet publish DS4Hub.csproj -c Release -r win-x64 --self-contained true `
   -o publish
 ```
 
-Derlenen tek dosya (dahili çevrimdışı `ViGEmBus` ve `VB-CABLE` sürücü paketleriyle birlikte) `publish/DSHub.exe` konumunda oluşturulur.
+Dahili çevrimdışı **ViGEmBus** kurucusunu içeren bağımsız exe `publish/DSHub.exe` konumuna yazılır.
+
+### Sürüm yayınlama
+
+1. `publish/DSHub.exe`'yi GitHub sürümüne ekleyin (GitHub, uygulama içi güncelleyicinin doğruladığı SHA-256 `digest` değerini yayınlar). İsterseniz `DSHub.exe.sha256` dosyasını da ekleyin.
+2. Web sitesi için exe'yi `website/downloads/` klasörüne kopyalayıp `website/update-sha.ps1`'i çalıştırın — `downloads/DSHub.exe.sha256` dosyasını yazar ve sitede gösterilen özeti günceller.
+
+## Lisans
+
+DS Hub, **[GNU Genel Kamu Lisansı v3.0](../LICENSE)** ile lisanslanmış özgür bir yazılımdır. Üçüncü taraf bileşenler ve lisansları [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) dosyasında listelenmiştir.

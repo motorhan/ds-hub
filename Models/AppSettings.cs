@@ -1,3 +1,4 @@
+using DS4Hub.Core;
 using System.IO;
 using System.Text.Json;
 
@@ -86,8 +87,8 @@ public class ControllerProfile
         new ControllerProfile
         {
             Id = "builtin_default",
-            Name = "Varsayılan",
-            Description = "Dengeli genel kullanım",
+            Name = AppLocalization.T("Prof_Default_Name"),
+            Description = AppLocalization.T("Prof_Default_Desc"),
             IsBuiltIn = true,
             OutputMode = VirtualOutputMode.Xbox360,
             LightbarR = 79, LightbarG = 140, LightbarB = 255,
@@ -101,8 +102,8 @@ public class ControllerProfile
         new ControllerProfile
         {
             Id = "builtin_fps",
-            Name = "FPS",
-            Description = "Düşük ölü bölge, titreşimsiz",
+            Name = AppLocalization.T("Prof_Fps_Name"),
+            Description = AppLocalization.T("Prof_Fps_Desc"),
             IsBuiltIn = true,
             OutputMode = VirtualOutputMode.Xbox360,
             LightbarR = 239, LightbarG = 68, LightbarB = 68,
@@ -116,8 +117,8 @@ public class ControllerProfile
         new ControllerProfile
         {
             Id = "builtin_racing",
-            Name = "Yarış",
-            Description = "Hassas analog, gaz/fren direnci",
+            Name = AppLocalization.T("Prof_Racing_Name"),
+            Description = AppLocalization.T("Prof_Racing_Desc"),
             IsBuiltIn = true,
             OutputMode = VirtualOutputMode.Xbox360,
             LightbarR = 249, LightbarG = 115, LightbarB = 22,
@@ -131,8 +132,8 @@ public class ControllerProfile
         new ControllerProfile
         {
             Id = "builtin_story",
-            Name = "Hikaye (PS)",
-            Description = "DS4 modu, güçlü titreşim & tetik",
+            Name = AppLocalization.T("Prof_Story_Name"),
+            Description = AppLocalization.T("Prof_Story_Desc"),
             IsBuiltIn = true,
             OutputMode = VirtualOutputMode.DualShock4,
             LightbarR = 168, LightbarG = 85, LightbarB = 247,
@@ -146,8 +147,8 @@ public class ControllerProfile
         new ControllerProfile
         {
             Id = "builtin_eco",
-            Name = "Pil Tasarrufu",
-            Description = "Kısık pil LED'i, kapalı titreşim",
+            Name = AppLocalization.T("Prof_Eco_Name"),
+            Description = AppLocalization.T("Prof_Eco_Desc"),
             IsBuiltIn = true,
             OutputMode = VirtualOutputMode.Xbox360,
             LightbarR = 34, LightbarG = 197, LightbarB = 94,
@@ -248,7 +249,7 @@ public class ControllerSlotConfig
     {
         Id = id,
         Name = name.Trim(),
-        Description = "Özel profil",
+        Description = AppLocalization.T("Prof_CustomDesc"),
         IsBuiltIn = false,
         OutputMode = OutputMode,
         LightbarR = LightbarR,
@@ -461,18 +462,41 @@ public class AppSettings
         Ds4BluetoothMicEnabled = s0.Ds4BluetoothMicEnabled;
     }
 
+    private static readonly object SaveLock = new();
+    private static string BackupSettingsPath => SettingsPath + ".bak";
+
+    /// <summary>True when no settings file existed yet (first launch on this PC/user).</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool IsFirstRun { get; private set; }
+
+    private static AppSettings? TryRead(string path)
+    {
+        try
+        {
+            if (!File.Exists(path)) return null;
+            return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(path));
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
     public static AppSettings Load()
     {
         try
         {
-            string? pathToRead = File.Exists(SettingsPath)
-                ? SettingsPath
-                : (File.Exists(LegacySettingsPath) ? LegacySettingsPath : null);
+            // settings.json -> settings.json.bak (last good copy) -> legacy file next to the exe
+            string? pathToRead = null;
+            AppSettings? loaded = null;
+            foreach (string candidate in new[] { SettingsPath, BackupSettingsPath, LegacySettingsPath })
+            {
+                loaded = TryRead(candidate);
+                if (loaded != null) { pathToRead = candidate; break; }
+            }
 
             if (pathToRead != null)
             {
-                string json = File.ReadAllText(pathToRead);
-                var loaded = JsonSerializer.Deserialize<AppSettings>(json);
                 if (loaded != null)
                 {
                     if (loaded.RecentLightbarColors == null || loaded.RecentLightbarColors.Count == 0)
@@ -481,12 +505,21 @@ public class AppSettings
                         loaded.RecentLightbarColors = loaded.RecentLightbarColors.Take(5).ToList();
 
                     loaded.CustomProfiles ??= new List<ControllerProfile>();
+                    loaded.CustomProfiles.RemoveAll(p => p == null || string.IsNullOrWhiteSpace(p.Id) || string.IsNullOrWhiteSpace(p.Name));
                     if (string.IsNullOrWhiteSpace(loaded.ActiveProfileId))
                         loaded.ActiveProfileId = "builtin_default";
 
+                    // Hand-edited / partially written JSON may contain null slots or out-of-range values
+                    loaded.Slots ??= new List<ControllerSlotConfig>();
+                    for (int i = 0; i < loaded.Slots.Count; i++)
+                        loaded.Slots[i] ??= ControllerSlotConfig.CreateDefaultForSlot(i);
+                    if (loaded.Slots.Count > MaxControllerSlots)
+                        loaded.Slots.RemoveRange(MaxControllerSlots, loaded.Slots.Count - MaxControllerSlots);
                     loaded.EnsureSlotsInitialized();
+                    foreach (var slot in loaded.Slots)
+                        SanitizeSlot(slot);
 
-                    if (pathToRead == LegacySettingsPath)
+                    if (pathToRead != SettingsPath)
                         loaded.Save();
 
                     return loaded;
@@ -494,20 +527,55 @@ public class AppSettings
             }
         }
         catch { }
-        var fresh = new AppSettings();
+        var fresh = new AppSettings { IsFirstRun = true };
         fresh.EnsureSlotsInitialized();
         return fresh;
+    }
+
+    private static void SanitizeSlot(ControllerSlotConfig c)
+    {
+        c.LightbarBrightness = Math.Clamp(c.LightbarBrightness, 0, 100);
+        c.RumbleStrength = Math.Clamp(c.RumbleStrength, 0, 100);
+        c.LeftDeadzone = Math.Clamp(c.LeftDeadzone, 0, 40);
+        c.RightDeadzone = Math.Clamp(c.RightDeadzone, 0, 40);
+        c.TouchpadSensitivity = double.IsFinite(c.TouchpadSensitivity) ? Math.Clamp(c.TouchpadSensitivity, 0.5, 3.0) : 1.5;
+        c.LeftTriggerStrength = Math.Clamp(c.LeftTriggerStrength, 10, 100);
+        c.RightTriggerStrength = Math.Clamp(c.RightTriggerStrength, 10, 100);
+        c.PlayerLedCount = Math.Clamp(c.PlayerLedCount, 0, 5);
+        c.HeadphoneVolume = Math.Clamp(c.HeadphoneVolume, 0, 100);
+        c.SpeakerVolume = Math.Clamp(c.SpeakerVolume, 0, 100);
+        c.MicVolume = Math.Clamp(c.MicVolume, 0, 100);
+        if (string.IsNullOrWhiteSpace(c.ActiveProfileId)) c.ActiveProfileId = "builtin_default";
     }
 
     public void Save()
     {
         try
         {
-            EnsureSlotsInitialized();
-            SyncLegacyFieldsFromSlot0();
-            Directory.CreateDirectory(SettingsDir);
-            var opts = new JsonSerializerOptions { WriteIndented = true };
-            File.WriteAllText(SettingsPath, JsonSerializer.Serialize(this, opts));
+            lock (SaveLock)
+            {
+                EnsureSlotsInitialized();
+                SyncLegacyFieldsFromSlot0();
+                Directory.CreateDirectory(SettingsDir);
+                var opts = new JsonSerializerOptions { WriteIndented = true };
+                string json = JsonSerializer.Serialize(this, opts);
+
+                // Atomic write: temp file + replace (previous file kept as .bak), so a crash or power loss
+                // mid-write can never leave a truncated settings.json that would wipe all profiles.
+                string tmp = SettingsPath + ".tmp";
+                using (var fs = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None))
+                using (var sw = new StreamWriter(fs, new System.Text.UTF8Encoding(false)))
+                {
+                    sw.Write(json);
+                    sw.Flush();
+                    fs.Flush(flushToDisk: true);
+                }
+
+                if (File.Exists(SettingsPath))
+                    File.Replace(tmp, SettingsPath, BackupSettingsPath, ignoreMetadataErrors: true);
+                else
+                    File.Move(tmp, SettingsPath);
+            }
         }
         catch { }
     }

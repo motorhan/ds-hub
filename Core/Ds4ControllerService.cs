@@ -12,6 +12,9 @@ public sealed class Ds4ControllerService : IDisposable
     private readonly ControllerSlot[] _slots;
     private ViGEmClient? _sharedVigemClient;
 
+    private readonly object _serviceLock = new();
+    private readonly object _ownershipLock = new();
+    private readonly HashSet<string> _rejectedHidPaths = new(StringComparer.OrdinalIgnoreCase);
     private CancellationTokenSource? _cts;
     private Task? _scannerTask;
     private volatile bool _isRunning;
@@ -19,7 +22,7 @@ public sealed class Ds4ControllerService : IDisposable
 
     public bool IsRunning => _isRunning;
     public bool IsDriverAvailable { get; private set; }
-    public string DriverStatusMessage { get; private set; } = "Bağlanıyor...";
+    public string DriverStatusMessage { get; private set; } = AppLocalization.T("Vigem_Connecting");
     public ControllerAudioManager Audio => _audio;
     public bool IsAudioDriverInstalled => _audio.GetCachedSnapshot().VirtualCableFound;
     public bool IsAudioAvailableForActiveSlot => ActiveSlot.IsAudioFeatureAllowed;
@@ -41,7 +44,6 @@ public sealed class Ds4ControllerService : IDisposable
     public ControllerSlot ActiveSlot => _slots[_selectedSlotIndex];
     public ControllerSlotConfig ActiveConfig => _settings.GetSlot(_selectedSlotIndex);
     public Ds4BluetoothAudioStreamer BluetoothAudio => ActiveSlot.BluetoothAudio;
-    public Ds4BluetoothMicBridge BluetoothMic => ActiveSlot.BluetoothMic;
 
     public int ConnectedCount
     {
@@ -66,12 +68,12 @@ public sealed class Ds4ControllerService : IDisposable
         {
             _sharedVigemClient = new ViGEmClient();
             IsDriverAvailable = true;
-            DriverStatusMessage = "ViGEmBus Hazır";
+            DriverStatusMessage = AppLocalization.T("Vigem_Ready");
         }
         catch (Exception ex)
         {
             IsDriverAvailable = false;
-            DriverStatusMessage = $"ViGEmBus Hatası: {ex.Message}";
+            DriverStatusMessage = AppLocalization.F("Vigem_Error", ex.Message);
         }
 
         _slots = new ControllerSlot[MaxSlots];
@@ -91,21 +93,33 @@ public sealed class Ds4ControllerService : IDisposable
 
     public void Start()
     {
-        if (_isRunning) return;
-        _isRunning = true;
-        _cts = new CancellationTokenSource();
-        _scannerTask = Task.Run(() => ScannerLoop(_cts.Token));
+        lock (_serviceLock)
+        {
+            if (_isRunning) return;
+            _isRunning = true;
+            _rejectedHidPaths.Clear();
+            _cts = new CancellationTokenSource();
+            var token = _cts.Token;
+            _scannerTask = Task.Run(() => ScannerLoop(token));
+        }
     }
 
     public void Stop()
     {
-        if (!_isRunning) return;
-        _isRunning = false;
-        try { _cts?.Cancel(); } catch { }
-        try { _scannerTask?.Wait(1200); } catch { }
-        _cts?.Dispose();
-        _cts = null;
-        _scannerTask = null;
+        CancellationTokenSource? cts;
+        Task? scanner;
+        lock (_serviceLock)
+        {
+            if (!_isRunning) return;
+            _isRunning = false;
+            cts = _cts;
+            scanner = _scannerTask;
+            _cts = null;
+            _scannerTask = null;
+        }
+        try { cts?.Cancel(); } catch { }
+        try { scanner?.Wait(1200); } catch { }
+        try { cts?.Dispose(); } catch { }
 
         for (int i = 0; i < MaxSlots; i++)
             _slots[i].StopAndDetach();
@@ -127,7 +141,7 @@ public sealed class Ds4ControllerService : IDisposable
             var client = new ViGEmClient();
             _sharedVigemClient = client;
             IsDriverAvailable = true;
-            DriverStatusMessage = "ViGEmBus Hazır";
+            DriverStatusMessage = AppLocalization.T("Vigem_Ready");
             for (int i = 0; i < MaxSlots; i++)
                 _slots[i].AttachVigemClient(client);
             return true;
@@ -135,7 +149,7 @@ public sealed class Ds4ControllerService : IDisposable
         catch (Exception ex)
         {
             IsDriverAvailable = false;
-            DriverStatusMessage = $"ViGEmBus Hatası: {ex.Message}";
+            DriverStatusMessage = AppLocalization.F("Vigem_Error", ex.Message);
             return false;
         }
     }
@@ -171,14 +185,27 @@ public sealed class Ds4ControllerService : IDisposable
 
     private void OnSlotConnectionChanged(int slotIndex)
     {
-        // If the currently selected slot is disconnected and another slot just connected, follow it automatically
-        if (!_slots[_selectedSlotIndex].IsConnected)
+        bool anyUsbAudioConnected = false;
+        lock (_ownershipLock)
         {
+            // If the currently selected slot is disconnected and another slot is connected, follow it automatically
+            if (!_slots[_selectedSlotIndex].IsConnected)
+            {
+                for (int i = 0; i < MaxSlots; i++)
+                {
+                    if (_slots[i].IsConnected)
+                    {
+                        _selectedSlotIndex = i;
+                        break;
+                    }
+                }
+            }
+
             for (int i = 0; i < MaxSlots; i++)
             {
-                if (_slots[i].IsConnected)
+                if (_slots[i].SupportsNativeUsbAudio)
                 {
-                    _selectedSlotIndex = i;
+                    anyUsbAudioConnected = true;
                     break;
                 }
             }
@@ -186,41 +213,45 @@ public sealed class Ds4ControllerService : IDisposable
 
         RefreshBluetoothAudioOwnership();
 
-        if (ConnectedCount == 0 && _settings.AutoRestoreAudioOnDisconnect)
+        // Restore PC audio when no USB audio controller remains connected (even if a non-audio BT controller stays attached)
+        if (!anyUsbAudioConnected && _settings.AutoRestoreAudioOnDisconnect && !_slots.Any(s => s.BluetoothAudio.IsStreaming))
             _ = Task.Run(() => _audio.RestorePreviousDefaults());
     }
 
     private void RefreshBluetoothAudioOwnership()
     {
-        if (!IsAudioDriverInstalled)
+        lock (_ownershipLock)
         {
-            for (int i = 0; i < MaxSlots; i++)
-                _slots[i].SetBluetoothAudioAllowed(false);
-            return;
-        }
-
-        // Only one Bluetooth DS4 streams PC audio/mic at a time so multiple controllers never saturate the BT radio.
-        int audioOwner = -1;
-        var sel = _slots[_selectedSlotIndex];
-        if (sel.IsBluetoothDs4 && (sel.Config.Ds4BluetoothAudioEnabled || sel.Config.Ds4BluetoothMicEnabled))
-        {
-            audioOwner = _selectedSlotIndex;
-        }
-        else
-        {
-            for (int i = 0; i < MaxSlots; i++)
+            if (!IsAudioDriverInstalled)
             {
-                if (_slots[i].IsBluetoothDs4 && (_slots[i].Config.Ds4BluetoothAudioEnabled || _slots[i].Config.Ds4BluetoothMicEnabled))
+                for (int i = 0; i < MaxSlots; i++)
+                    _slots[i].SetBluetoothAudioAllowed(false);
+                return;
+            }
+
+            // Only one Bluetooth DS4 streams PC audio at a time so multiple controllers never saturate the BT radio.
+            int audioOwner = -1;
+            var sel = _slots[_selectedSlotIndex];
+            if (sel.IsBluetoothDs4 && sel.Config.Ds4BluetoothAudioEnabled)
+            {
+                audioOwner = _selectedSlotIndex;
+            }
+            else
+            {
+                for (int i = 0; i < MaxSlots; i++)
                 {
-                    audioOwner = i;
-                    break;
+                    if (_slots[i].IsBluetoothDs4 && _slots[i].Config.Ds4BluetoothAudioEnabled)
+                    {
+                        audioOwner = i;
+                        break;
+                    }
                 }
             }
-        }
 
-        for (int i = 0; i < MaxSlots; i++)
-        {
-            _slots[i].SetBluetoothAudioAllowed(i == audioOwner);
+            for (int i = 0; i < MaxSlots; i++)
+            {
+                _slots[i].SetBluetoothAudioAllowed(i == audioOwner);
+            }
         }
     }
 
@@ -251,9 +282,14 @@ public sealed class Ds4ControllerService : IDisposable
                 if (hasFreeSlot)
                 {
                     var candidates = Ds4HidTransport.EnumerateCandidatePaths(claimedPaths);
+                    // Prune stale rejected paths for devices that were unplugged
+                    _rejectedHidPaths.IntersectWith(candidates);
+
                     foreach (string path in candidates)
                     {
                         if (ct.IsCancellationRequested) break;
+                        if (_rejectedHidPaths.Contains(path)) continue;
+
                         ControllerSlot? freeSlot = null;
                         for (int i = 0; i < MaxSlots; i++)
                         {
@@ -270,6 +306,11 @@ public sealed class Ds4ControllerService : IDisposable
                             claimedPaths.Add(path);
                             if (!string.IsNullOrWhiteSpace(freeSlot.Serial) && freeSlot.Serial is not ("DS4" or "DS5"))
                                 claimedSerials.Add(freeSlot.Serial);
+                        }
+                        else
+                        {
+                            // Avoid reopening rejected non-gamepad Sony HID sub-collections every 650 ms
+                            _rejectedHidPaths.Add(path);
                         }
                     }
                 }

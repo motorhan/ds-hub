@@ -3,6 +3,7 @@ using System.IO;
 using System.Net.Http;
 using System.Reflection;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace DS4Hub.Core;
 
@@ -14,7 +15,9 @@ public sealed record AppUpdateInfo(
     string ReleaseNotes,
     string HtmlUrl,
     string? DownloadUrl,
-    long AssetSizeBytes);
+    long AssetSizeBytes,
+    string? ExpectedSha256 = null,
+    string? ChecksumUrl = null);
 
 /// <summary>
 /// Checks GitHub Releases (`motorhan/ds-hub`) for newer versions on startup,
@@ -25,6 +28,10 @@ public static class AppUpdater
 {
     private const string LatestReleaseApiUrl = "https://api.github.com/repos/motorhan/ds-hub/releases/latest";
     public const string ReleasesPageUrl = "https://github.com/motorhan/ds-hub/releases/latest";
+    private const string ElevatedFlag = "--elevated";
+
+    /// <summary>Per-user folder that holds the downloaded DSHub_Update.exe (~80 MB).</summary>
+    public static string UpdateTempRoot => Path.Combine(Path.GetTempPath(), "DS4Hub_Update");
 
     public static Version GetCurrentVersion()
     {
@@ -36,8 +43,15 @@ public static class AppUpdater
     public static string FormatVersion(Version v) =>
         v.Build > 0 ? $"v{v.Major}.{v.Minor}.{v.Build}" : $"v{v.Major}.{v.Minor}";
 
+    /// <summary>
+    /// True when the last <see cref="CheckForUpdateAsync"/> reached GitHub and read the release info
+    /// (so a null result means "up to date" rather than "check failed").
+    /// </summary>
+    public static bool LastCheckSucceeded { get; private set; }
+
     public static async Task<AppUpdateInfo?> CheckForUpdateAsync(CancellationToken ct = default)
     {
+        LastCheckSucceeded = false;
         try
         {
             using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(8) };
@@ -50,6 +64,7 @@ public static class AppUpdater
             await using var stream = await resp.Content.ReadAsStreamAsync(ct);
             using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: ct);
             var root = doc.RootElement;
+            LastCheckSucceeded = true;
 
             if (root.TryGetProperty("draft", out var draftProp) && draftProp.GetBoolean())
                 return null;
@@ -69,21 +84,52 @@ public static class AppUpdater
             string htmlUrl = root.TryGetProperty("html_url", out var urlProp) ? (urlProp.GetString() ?? ReleasesPageUrl) : ReleasesPageUrl;
 
             string? downloadUrl = null;
+            string? exeAssetName = null;
+            string? expectedSha = null;
             long assetSize = 0;
+            var checksumAssets = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
             if (root.TryGetProperty("assets", out var assetsProp) && assetsProp.ValueKind == JsonValueKind.Array)
             {
                 foreach (var asset in assetsProp.EnumerateArray())
                 {
                     string assetName = asset.TryGetProperty("name", out var an) ? (an.GetString() ?? string.Empty) : string.Empty;
-                    if (assetName.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+                    string? assetUrl = asset.TryGetProperty("browser_download_url", out var du) ? du.GetString() : null;
+
+                    if (!string.IsNullOrEmpty(assetUrl) &&
+                        (assetName.EndsWith(".sha256", StringComparison.OrdinalIgnoreCase) ||
+                         assetName.EndsWith(".sha256sum", StringComparison.OrdinalIgnoreCase) ||
+                         assetName.Equals("SHA256SUMS", StringComparison.OrdinalIgnoreCase) ||
+                         assetName.Equals("SHA256SUMS.txt", StringComparison.OrdinalIgnoreCase)))
                     {
-                        downloadUrl = asset.TryGetProperty("browser_download_url", out var du) ? du.GetString() : null;
+                        checksumAssets[assetName] = assetUrl;
+                        continue;
+                    }
+
+                    if (assetName.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) &&
+                        (exeAssetName == null || assetName.Equals("DSHub.exe", StringComparison.OrdinalIgnoreCase)))
+                    {
+                        downloadUrl = assetUrl;
+                        exeAssetName = assetName;
                         assetSize = asset.TryGetProperty("size", out var sz) && sz.TryGetInt64(out long s) ? s : 0;
-                        if (assetName.Equals("DSHub.exe", StringComparison.OrdinalIgnoreCase))
-                            break;
+                        // GitHub publishes "digest": "sha256:<hex>" for every release asset
+                        expectedSha = asset.TryGetProperty("digest", out var dg) ? ParseSha256(dg.GetString()) : null;
                     }
                 }
+            }
+
+            string? checksumUrl = null;
+            if (exeAssetName != null && expectedSha == null)
+            {
+                if (!checksumAssets.TryGetValue(exeAssetName + ".sha256", out checksumUrl) &&
+                    !checksumAssets.TryGetValue(exeAssetName + ".sha256sum", out checksumUrl) &&
+                    !checksumAssets.TryGetValue("SHA256SUMS", out checksumUrl))
+                {
+                    checksumAssets.TryGetValue("SHA256SUMS.txt", out checksumUrl);
+                }
+                // Last resort: a "SHA-256: <hex>" line in the release notes
+                if (checksumUrl == null)
+                    expectedSha = ParseSha256FromText(body, exeAssetName);
             }
 
             return new AppUpdateInfo(
@@ -94,7 +140,9 @@ public static class AppUpdater
                 SummarizeNotes(body),
                 htmlUrl,
                 downloadUrl,
-                assetSize);
+                assetSize,
+                expectedSha,
+                checksumUrl);
         }
         catch
         {
@@ -102,34 +150,49 @@ public static class AppUpdater
         }
     }
 
-    public static async Task<(bool Success, string? DownloadedExePath, string Error)> DownloadUpdateAsync(
+    public static async Task<(bool Success, string? DownloadedExePath, string? Sha256, string Error)> DownloadUpdateAsync(
         AppUpdateInfo info,
         Action<double, long, long> reportProgress,
         CancellationToken ct = default)
     {
-        if (string.IsNullOrWhiteSpace(info.DownloadUrl))
-            return (false, null, AppLocalization.T("Upd_NoAssetError"));
+        if (string.IsNullOrWhiteSpace(info.DownloadUrl) ||
+            !Uri.TryCreate(info.DownloadUrl, UriKind.Absolute, out var downloadUri) ||
+            downloadUri.Scheme != Uri.UriSchemeHttps)
+            return (false, null, null, AppLocalization.T("Upd_NoAssetError"));
 
-        string tempDir = Path.Combine(Path.GetTempPath(), "DS4Hub_Update");
+        // Fresh, unpredictable sub-folder per download; stale downloads are removed first
+        CleanupDownloadedUpdate();
+        string tempDir = Path.Combine(UpdateTempRoot, Guid.NewGuid().ToString("N"));
         string exePath = Path.Combine(tempDir, "DSHub_Update.exe");
+        bool success = false;
 
         try
         {
             Directory.CreateDirectory(tempDir);
-            if (File.Exists(exePath))
-                File.Delete(exePath);
 
             using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
             http.DefaultRequestHeaders.UserAgent.ParseAdd("DSHub-Updater/1.0");
 
-            using var resp = await http.GetAsync(info.DownloadUrl, HttpCompletionOption.ResponseHeadersRead, ct);
+            string? expectedSha = info.ExpectedSha256;
+            if (expectedSha == null &&
+                !string.IsNullOrEmpty(info.ChecksumUrl) &&
+                Uri.TryCreate(info.ChecksumUrl, UriKind.Absolute, out var checksumUri) &&
+                checksumUri.Scheme == Uri.UriSchemeHttps)
+            {
+                string sums = await http.GetStringAsync(checksumUri, ct);
+                expectedSha = ParseSha256FromText(sums, Path.GetFileName(downloadUri.LocalPath));
+            }
+            if (expectedSha == null)
+                return (false, null, null, AppLocalization.T("Upd_ChecksumError"));
+
+            using var resp = await http.GetAsync(downloadUri, HttpCompletionOption.ResponseHeadersRead, ct);
             resp.EnsureSuccessStatusCode();
 
             long total = resp.Content.Headers.ContentLength ?? info.AssetSizeBytes;
             long downloaded = 0;
 
             await using var src = await resp.Content.ReadAsStreamAsync(ct);
-            await using (var dst = File.Create(exePath))
+            await using (var dst = new FileStream(exePath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
             {
                 byte[] buf = new byte[65536];
                 int read;
@@ -142,30 +205,56 @@ public static class AppUpdater
                 }
             }
 
-            // Basic PE header sanity check ('MZ' + reasonable size)
-            var fi = new FileInfo(exePath);
-            if (!fi.Exists || fi.Length < 1_000_000)
-                return (false, null, AppLocalization.T("Upd_InvalidFileError"));
+            // Release builds are single-file (~80 MB); also require DS Hub PE metadata
+            if (new FileInfo(exePath).Length < 1_000_000 || !SecureFileHelper.LooksLikeDsHubExecutable(exePath))
+                return (false, null, null, AppLocalization.T("Upd_InvalidFileError"));
 
-            using (var fs = File.OpenRead(exePath))
-            {
-                if (fs.ReadByte() != 'M' || fs.ReadByte() != 'Z')
-                    return (false, null, AppLocalization.T("Upd_InvalidFileError"));
-            }
+            if (!SecureFileHelper.HashEquals(SecureFileHelper.ComputeSha256(exePath), expectedSha))
+                return (false, null, null, AppLocalization.T("Upd_ChecksumError"));
 
-            return (true, exePath, string.Empty);
+            success = true;
+            return (true, exePath, expectedSha, string.Empty);
         }
         catch (OperationCanceledException)
         {
-            return (false, null, AppLocalization.T("Upd_Cancelled"));
+            return (false, null, null, AppLocalization.T("Upd_Cancelled"));
         }
         catch (Exception ex)
         {
-            return (false, null, ex.Message);
+            return (false, null, null, ex.Message);
+        }
+        finally
+        {
+            if (!success) SecureFileHelper.TryDeleteDirectory(tempDir);
         }
     }
 
-    public static bool LaunchDownloadedUpdater(string downloadedExePath, out string error)
+    /// <summary>Removes downloaded update files (best effort; a running helper keeps its own exe locked).</summary>
+    public static void CleanupDownloadedUpdate()
+    {
+        string root = UpdateTempRoot;
+        try
+        {
+            if (!Directory.Exists(root)) return;
+            string? self = Environment.ProcessPath;
+            foreach (string dir in Directory.GetDirectories(root))
+            {
+                if (self != null && self.StartsWith(dir + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                    continue;
+                SecureFileHelper.TryDeleteDirectory(dir);
+            }
+            foreach (string file in Directory.GetFiles(root))
+            {
+                if (SecureFileHelper.PathsEqual(file, self)) continue;
+                try { File.Delete(file); } catch { }
+            }
+            if (Directory.GetFileSystemEntries(root).Length == 0)
+                Directory.Delete(root);
+        }
+        catch { }
+    }
+
+    public static bool LaunchDownloadedUpdater(string downloadedExePath, string expectedSha256, out string error)
     {
         error = string.Empty;
         try
@@ -177,13 +266,24 @@ public static class AppUpdater
                 return false;
             }
 
-            var psi = new ProcessStartInfo
+            // Hold a no-write/no-delete lock while re-verifying and starting, so the verified file
+            // cannot be swapped between the hash check and process creation.
+            using (var lockStream = new FileStream(downloadedExePath, FileMode.Open, FileAccess.Read, FileShare.Read))
             {
-                FileName = downloadedExePath,
-                Arguments = $"--apply-update \"{currentExe}\" {Environment.ProcessId}",
-                UseShellExecute = true
-            };
-            Process.Start(psi);
+                if (!SecureFileHelper.HashEquals(SecureFileHelper.ComputeSha256(lockStream), expectedSha256))
+                {
+                    error = AppLocalization.T("Upd_ChecksumError");
+                    return false;
+                }
+
+                var psi = new ProcessStartInfo
+                {
+                    FileName = downloadedExePath,
+                    Arguments = $"--apply-update \"{currentExe}\" {Environment.ProcessId} {expectedSha256}",
+                    UseShellExecute = true
+                };
+                Process.Start(psi)?.Dispose();
+            }
             return true;
         }
         catch (Exception ex)
@@ -194,18 +294,43 @@ public static class AppUpdater
     }
 
     /// <summary>
-    /// Runs inside the newly downloaded DSHub_Update.exe (`--apply-update "<targetExe>" [parentPid]`).
-    /// Waits for the older instance to exit, replaces the target exe (elevating via UAC if needed), and relaunches it.
+    /// Runs inside the newly downloaded DSHub_Update.exe
+    /// (`--apply-update "<targetExe>" <parentPid> [sha256] [--elevated]`).
+    /// Waits for the older instance to exit and replaces the target exe (elevating via UAC only for the
+    /// copy if needed). The updated app is always relaunched by the non-elevated helper, i.e. as the
+    /// standard user.
     /// </summary>
     public static int RunApplyUpdateHelper(string[] args)
     {
         if (args.Length < 2) return 2;
         string targetExe = args[1];
         int parentPid = args.Length >= 3 && int.TryParse(args[2], out int pid) ? pid : -1;
+        string? expectedSha = args.Length >= 4 ? ParseSha256(args[3]) : null;
+        bool isElevated = args.Any(a => a.Equals(ElevatedFlag, StringComparison.OrdinalIgnoreCase));
 
         try
         {
-            if (parentPid > 0)
+            string? selfExe = Environment.ProcessPath;
+            if (string.IsNullOrEmpty(selfExe) || !File.Exists(selfExe))
+                return 3;
+
+            // Only ever overwrite an existing DS Hub executable, never an arbitrary path
+            if (!Path.GetExtension(targetExe).Equals(".exe", StringComparison.OrdinalIgnoreCase) ||
+                SecureFileHelper.PathsEqual(targetExe, selfExe) ||
+                !SecureFileHelper.LooksLikeDsHubExecutable(targetExe) ||
+                !SecureFileHelper.LooksLikeDsHubExecutable(selfExe))
+                return 7;
+
+            // Require a valid SHA-256 checksum on every apply-update invocation (cannot be bypassed)
+            if (expectedSha == null)
+                return 8;
+
+            // Lock our own image against rename/replace and verify it before copying or elevating
+            using var selfLock = new FileStream(selfExe, FileMode.Open, FileAccess.Read, FileShare.Read);
+            if (!SecureFileHelper.HashEquals(SecureFileHelper.ComputeSha256(selfLock), expectedSha))
+                return 8;
+
+            if (parentPid > 0 && !isElevated)
             {
                 try
                 {
@@ -215,9 +340,10 @@ public static class AppUpdater
                 catch { }
             }
 
-            string? selfExe = Environment.ProcessPath;
-            if (string.IsNullOrEmpty(selfExe) || !File.Exists(selfExe))
-                return 3;
+            // Re-verify target right before overwriting (rejects symlink/reparse swaps)
+            if (SecureFileHelper.IsReparsePoint(targetExe) ||
+                !SecureFileHelper.LooksLikeDsHubExecutable(targetExe))
+                return 7;
 
             try
             {
@@ -225,28 +351,42 @@ public static class AppUpdater
             }
             catch (UnauthorizedAccessException)
             {
-                // Elevate once if targetExe resides in a protected directory (e.g., C:\DS Hub)
-                bool isAlreadyElevated = args.Any(a => a.Equals("--elevated", StringComparison.OrdinalIgnoreCase));
-                if (isAlreadyElevated) return 4;
+                // Elevate once, only for the copy, if targetExe resides in a protected directory (e.g., C:\DS Hub)
+                if (isElevated) return 4;
 
                 var elev = new ProcessStartInfo
                 {
                     FileName = selfExe,
-                    Arguments = $"--apply-update \"{targetExe}\" {parentPid} --elevated",
+                    Arguments = $"--apply-update \"{targetExe}\" {parentPid} {expectedSha} {ElevatedFlag}",
                     UseShellExecute = true,
                     Verb = "runas"
                 };
-                using var p = Process.Start(elev);
-                p?.WaitForExit(30_000);
-                return p?.ExitCode ?? 5;
+
+                int elevCode;
+                try
+                {
+                    using var p = Process.Start(elev);
+                    if (p == null) return 5;
+                    if (!p.WaitForExit(60_000)) return 9;
+                    elevCode = p.ExitCode;
+                }
+                catch (System.ComponentModel.Win32Exception)
+                {
+                    return 10; // UAC declined
+                }
+
+                if (elevCode != 0) return elevCode;
             }
+
+            // The elevated copy-only instance never launches the app (that would run it as Administrator)
+            if (isElevated) return 0;
 
             Process.Start(new ProcessStartInfo
             {
                 FileName = targetExe,
                 WorkingDirectory = Path.GetDirectoryName(targetExe) ?? string.Empty,
                 UseShellExecute = true
-            });
+            })?.Dispose();
             return 0;
         }
         catch
@@ -272,6 +412,39 @@ public static class AppUpdater
             }
         }
         if (last != null) throw last;
+    }
+
+    private static readonly Regex Sha256Regex = new(@"\b[0-9a-fA-F]{64}\b", RegexOptions.Compiled);
+
+    private static string? ParseSha256(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return null;
+        string v = value.Trim();
+        if (v.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase)) v = v[7..];
+        return v.Length == 64 && v.All(Uri.IsHexDigit) ? v.ToUpperInvariant() : null;
+    }
+
+    /// <summary>
+    /// Finds a SHA-256 in a checksum file / release notes. Prefers a line mentioning the asset name,
+    /// otherwise accepts the text only if it contains exactly one hash.
+    /// </summary>
+    private static string? ParseSha256FromText(string? text, string? assetName)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return null;
+        string[] lines = text.Replace("\r", "").Split('\n');
+
+        if (!string.IsNullOrEmpty(assetName))
+        {
+            foreach (string line in lines)
+            {
+                if (!line.Contains(assetName, StringComparison.OrdinalIgnoreCase)) continue;
+                var m = Sha256Regex.Match(line);
+                if (m.Success) return m.Value.ToUpperInvariant();
+            }
+        }
+
+        var all = Sha256Regex.Matches(text).Select(m => m.Value.ToUpperInvariant()).Distinct().ToList();
+        return all.Count == 1 ? all[0] : null;
     }
 
     private static bool TryParseTagVersion(string tag, out Version version)

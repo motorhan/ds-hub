@@ -50,7 +50,8 @@ public sealed class Ds4HidTransport : IDisposable
     private readonly object _writeLock = new();
     private byte[]? _btCtrlReportBuf;
     private byte[]? _btAudioReportBuf;
-    private int _btAudioWriteLen;
+    private int _btAudioWriteLen14;
+    private int _btAudioWriteLen17;
     private byte _ds5BtSeq;
 
     public bool IsConnected => _handle != null && !_handle.IsInvalid && !_handle.IsClosed;
@@ -201,18 +202,26 @@ public sealed class Ds4HidTransport : IDisposable
                  ?? (attrs.ProductID == 0x09CC ? "DualShock 4 v2" : "DualShock 4")
         };
 
-        Serial = ReadSerial(handle, ConnectionType, IsDualSense);
+        Serial = ReadSerial(handle, ConnectionType, IsDualSense, _featureReportLen);
 
-        // Reading feature report 0x05 switches both DS4 (to 0x11) and DualSense (to 0x31)
-        // from basic BT mode into full extended Bluetooth report mode.
+        // Reading feature report 0x02 (DS4) / 0x05 (DualSense) switches the controller
+        // from basic BT mode into full extended Bluetooth report mode (0x11 / 0x31).
         if (ConnectionType == Ds4ConnectionType.Bluetooth)
         {
             byte[] feat = new byte[Math.Max(41, _featureReportLen)];
-            feat[0] = 0x05;
+            feat[0] = IsDualSense ? (byte)0x05 : (byte)0x02;
             HidD_GetFeature(handle, feat, (uint)feat.Length);
         }
 
-        _stream = new FileStream(handle, FileAccess.Read, _inputReportLen, isAsync: true);
+        try
+        {
+            _stream = new FileStream(handle, FileAccess.Read, _inputReportLen, isAsync: true);
+        }
+        catch
+        {
+            Disconnect();
+            return false;
+        }
 
         var writeHandle = CreateFile(
             path,
@@ -226,6 +235,10 @@ public sealed class Ds4HidTransport : IDisposable
         {
             _writeHandle = writeHandle;
             _writeEvent = new ManualResetEvent(false);
+        }
+        else
+        {
+            writeHandle.Dispose();
         }
         return true;
     }
@@ -276,43 +289,6 @@ public sealed class Ds4HidTransport : IDisposable
         0x19 => 547,
         _ => 0
     };
-
-    /// <summary>
-    /// Extracts any embedded Bluetooth microphone audio payload (mSBC / SBC frames)
-    /// from an incoming DS4 Bluetooth HID input report (0x11..0x19).
-    /// </summary>
-    public bool TryExtractDs4BluetoothAudioPayload(byte[] buf, int bytesRead, out ReadOnlySpan<byte> audioPayload)
-    {
-        audioPayload = default;
-        if (IsDualSense || ConnectionType != Ds4ConnectionType.Bluetooth || bytesRead < 16)
-            return false;
-
-        byte reportId = buf[0];
-        if (reportId is < 0x11 or > 0x19)
-            return false;
-
-        int logicalLen = GetDs4BtReportLogicalLength(reportId);
-        if (logicalLen <= 0) return false;
-
-        byte flags = buf[1];
-        bool hasCrc = (flags & 0x40) != 0 && bytesRead >= logicalLen;
-        if (hasCrc)
-        {
-            int crcOff = logicalLen - 4;
-            uint packetCrc = BitConverter.ToUInt32(buf, crcOff);
-            if (packetCrc != 0 && Crc32.Compute(0xA1, buf, 0, crcOff) != packetCrc)
-                return false;
-        }
-
-        int payloadEnd = hasCrc ? (logicalLen - 4) : Math.Min(bytesRead, logicalLen);
-        bool hasHid = (flags & 0x80) != 0;
-        int audioStart = hasHid ? 74 : 2;
-        if (payloadEnd - audioStart < 24)
-            return false;
-
-        audioPayload = buf.AsSpan(audioStart, payloadEnd - audioStart);
-        return true;
-    }
 
     private bool ParseDualShock4Input(byte[] buf, int bytesRead, ref ControllerState state, int leftDeadzonePct, int rightDeadzonePct)
     {
@@ -509,7 +485,7 @@ public sealed class Ds4HidTransport : IDisposable
         {
             if (reportId != 0x31 || bytesRead < 78) return false;
             uint packetCrc = BitConverter.ToUInt32(buf, 74);
-            if (packetCrc != 0 && Crc32.Compute(0xA1, buf, 0, 74) != packetCrc)
+            if (packetCrc == 0 || Crc32.Compute(0xA1, buf, 0, 74) != packetCrc)
                 return false;
             off = 1; // BT extended 0x31 shifts USB 0x01 layout by +1
         }
@@ -771,20 +747,21 @@ public sealed class Ds4HidTransport : IDisposable
                 report[crcOffset + 2] = (byte)((crc >> 16) & 0xFF);
                 report[crcOffset + 3] = (byte)((crc >> 24) & 0xFF);
 
-                if (_btAudioWriteLen > 0)
+                ref int cachedLen = ref (useCompactReport14 ? ref _btAudioWriteLen14 : ref _btAudioWriteLen17);
+                if (cachedLen > 0)
                 {
-                    return WriteReportWithTimeout(report, _btAudioWriteLen, timeoutMs: 200);
+                    return WriteReportWithTimeout(report, cachedLen, timeoutMs: 200);
                 }
 
                 if (WriteReportWithTimeout(report, report.Length, timeoutMs: 200))
                 {
-                    _btAudioWriteLen = report.Length;
+                    cachedLen = report.Length;
                     return true;
                 }
 
                 if (report.Length > logicalLen && WriteReportWithTimeout(report, logicalLen, timeoutMs: 200))
                 {
-                    _btAudioWriteLen = logicalLen;
+                    cachedLen = logicalLen;
                     return true;
                 }
                 return false;
@@ -975,7 +952,7 @@ public sealed class Ds4HidTransport : IDisposable
                     return false;
 
                 if (_writeEvent.WaitOne(timeoutMs))
-                    return GetOverlappedResult(_writeHandle, &ov, out _, false);
+                    return GetOverlappedResult(_writeHandle, &ov, out _, true);
 
                 CancelIoEx(_writeHandle, &ov);
                 GetOverlappedResult(_writeHandle, &ov, out _, true);
@@ -1045,7 +1022,7 @@ public sealed class Ds4HidTransport : IDisposable
         // 2. Fallback: extract 12-hex-digit BT MAC token from Windows HID DevicePath
         if (!string.IsNullOrWhiteSpace(DevicePath))
         {
-            foreach (string part in DevicePath.Split('&', '#', '\\'))
+            foreach (string part in DevicePath.Split('&', '#', '\\', '_'))
             {
                 if (part.Length == 12 &&
                     ulong.TryParse(part, System.Globalization.NumberStyles.HexNumber, null, out btAddr) &&
@@ -1061,24 +1038,50 @@ public sealed class Ds4HidTransport : IDisposable
 
     public void Disconnect()
     {
-        try { _writeEvent?.Dispose(); } catch { }
-        _writeEvent = null;
-        try { _writeHandle?.Dispose(); } catch { }
-        _writeHandle = null;
+        // Take the write lock so no overlapped WriteFile is in flight (its OVERLAPPED lives on the writer's
+        // stack and references _writeEvent) while the event and handle are being closed.
+        lock (_writeLock)
+        {
+            try
+            {
+                if (_writeHandle != null && !_writeHandle.IsInvalid && !_writeHandle.IsClosed)
+                    CancelAllIo(_writeHandle, IntPtr.Zero);
+            }
+            catch { }
+            try { _writeEvent?.Dispose(); } catch { }
+            _writeEvent = null;
+            try { _writeHandle?.Dispose(); } catch { }
+            _writeHandle = null;
+        }
         try { _stream?.Dispose(); } catch { }
         _stream = null;
         try { _handle?.Dispose(); } catch { }
         _handle = null;
-        _btAudioWriteLen = 0;
+        _btAudioWriteLen14 = 0;
+        _btAudioWriteLen17 = 0;
+        _inputReportLen = 0;
+        _outputReportLen = 0;
+        _featureReportLen = 0;
+        _ds5InitPending = false;
+        _ds5BtSeq = 0;
         ConnectionType = Ds4ConnectionType.None;
         Model = ControllerModel.None;
         ProductId = 0;
+        DevicePath = string.Empty;
+        Serial = string.Empty;
+        ProductName = string.Empty;
     }
 
     public void Dispose() => Disconnect();
 
     private static void ApplyRadialDeadzone(byte rawX, byte rawY, double dz, out double outX, out double outY)
     {
+        if (rawX == 128 && rawY == 128)
+        {
+            outX = 0;
+            outY = 0;
+            return;
+        }
         double nx = (rawX - 127.5) / 127.5;
         double ny = (rawY - 127.5) / 127.5;
         double mag = Math.Sqrt(nx * nx + ny * ny);
@@ -1118,7 +1121,7 @@ public sealed class Ds4HidTransport : IDisposable
         return false;
     }
 
-    private static string ReadSerial(SafeFileHandle handle, Ds4ConnectionType type, bool isDualSense)
+    private static string ReadSerial(SafeFileHandle handle, Ds4ConnectionType type, bool isDualSense, int featureReportLen)
     {
         if (type == Ds4ConnectionType.Bluetooth)
         {
@@ -1129,7 +1132,7 @@ public sealed class Ds4HidTransport : IDisposable
                 return s.ToUpperInvariant();
         }
 
-        byte[] feat = new byte[64];
+        byte[] feat = new byte[Math.Max(64, featureReportLen)];
         feat[0] = isDualSense ? (byte)0x09 : (byte)0x12;
         if (HidD_GetFeature(handle, feat, (uint)feat.Length))
             return $"{feat[6]:X2}:{feat[5]:X2}:{feat[4]:X2}:{feat[3]:X2}:{feat[2]:X2}:{feat[1]:X2}";
@@ -1237,6 +1240,9 @@ public sealed class Ds4HidTransport : IDisposable
 
     [DllImport("kernel32.dll", SetLastError = true)]
     private static unsafe extern bool CancelIoEx(SafeFileHandle hFile, NativeOverlapped* lpOverlapped);
+
+    [DllImport("kernel32.dll", SetLastError = true, EntryPoint = "CancelIoEx")]
+    private static extern bool CancelAllIo(SafeFileHandle hFile, IntPtr lpOverlapped);
 
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool CloseHandle(IntPtr hObject);

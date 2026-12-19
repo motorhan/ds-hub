@@ -9,17 +9,18 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AssemblyName>DSHub</AssemblyName>
     <RootNamespace>DS4Hub</RootNamespace>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
+    <AssemblyVersion>1.1.0.0</AssemblyVersion>
+    <FileVersion>1.1.0.0</FileVersion>
     <Product>DS Hub</Product>
     <Title>DS Hub</Title>
     <ApplicationIcon>Assets\ds4hub.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
-    <EmbeddedResource Include="Assets\VBCABLE_Driver_Pack.zip" LogicalName="DS4Hub.VBCABLE_Driver_Pack.zip" />
     <EmbeddedResource Include="Assets\ViGEmBus_Setup.exe" LogicalName="DS4Hub.ViGEmBus_Setup.exe" />
     <Reference Include="Nefarius.ViGEm.Client">
-      <HintPath Condition="Exists('..\Nefarius.ViGEm.Client.dll')">..\Nefarius.ViGEm.Client.dll</HintPath>
-      <HintPath Condition="!Exists('..\Nefarius.ViGEm.Client.dll')">Libs\Nefarius.ViGEm.Client.dll</HintPath>
+      <HintPath Condition="Exists('Libs\Nefarius.ViGEm.Client.dll')">Libs\Nefarius.ViGEm.Client.dll</HintPath>
+      <HintPath Condition="!Exists('Libs\Nefarius.ViGEm.Client.dll')">..\Nefarius.ViGEm.Client.dll</HintPath>
       <Private>true</Private>
     </Reference>
   </ItemGroup>

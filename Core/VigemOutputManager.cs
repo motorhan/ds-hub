@@ -16,7 +16,7 @@ public sealed class VigemOutputManager : IDisposable
     private VirtualOutputMode _activeMode = VirtualOutputMode.Xbox360;
 
     public bool IsDriverAvailable { get; private set; }
-    public string DriverStatusMessage { get; private set; } = "Bağlanıyor...";
+    public string DriverStatusMessage { get; private set; } = AppLocalization.T("Vigem_Connecting");
     public event Action<byte, byte>? RumbleFeedbackReceived;
 
     public VigemOutputManager(ViGEmClient? sharedClient = null)
@@ -26,7 +26,7 @@ public sealed class VigemOutputManager : IDisposable
             _client = sharedClient;
             _ownsClient = false;
             IsDriverAvailable = true;
-            DriverStatusMessage = "ViGEmBus Hazır";
+            DriverStatusMessage = AppLocalization.T("Vigem_Ready");
         }
         else
         {
@@ -42,7 +42,7 @@ public sealed class VigemOutputManager : IDisposable
             _client = sharedClient;
             _ownsClient = false;
             IsDriverAvailable = true;
-            DriverStatusMessage = "ViGEmBus Hazır";
+            DriverStatusMessage = AppLocalization.T("Vigem_Ready");
         }
     }
 
@@ -55,13 +55,13 @@ public sealed class VigemOutputManager : IDisposable
             {
                 _client = new ViGEmClient();
                 IsDriverAvailable = true;
-                DriverStatusMessage = "ViGEmBus Hazır";
+                DriverStatusMessage = AppLocalization.T("Vigem_Ready");
                 return true;
             }
             catch (Exception ex)
             {
                 IsDriverAvailable = false;
-                DriverStatusMessage = $"ViGEmBus Hatası: {ex.Message}";
+                DriverStatusMessage = AppLocalization.F("Vigem_Error", ex.Message);
                 return false;
             }
         }

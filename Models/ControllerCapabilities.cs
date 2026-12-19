@@ -1,3 +1,4 @@
+using DS4Hub.Core;
 namespace DS4Hub.Models;
 
 /// <summary>
@@ -65,10 +66,10 @@ public readonly struct ControllerCapabilities
         {
             0x05C4 => "DualShock 4 v1",
             0x09CC => "DualShock 4 v2",
-            0x0BA0 => "DualShock 4 (Adaptör)",
+            0x0BA0 => AppLocalization.T("Model_Ds4Adapter"),
             _ => "DualShock 4"
         },
-        _ => "Denetleyici"
+        _ => AppLocalization.T("Model_Generic")
     };
 
     public string ShortSlotModelName => Model switch
@@ -76,7 +77,7 @@ public readonly struct ControllerCapabilities
         ControllerModel.DualSenseEdge => "Edge",
         ControllerModel.DualSense => "DS5",
         ControllerModel.DualShock4 => ProductId == 0x05C4 ? "DS4 v1" : (ProductId == 0x09CC ? "DS4 v2" : "DS4"),
-        _ => "Kol"
+        _ => AppLocalization.T("Model_SlotGeneric")
     };
 
     public static ControllerCapabilities FromState(in ControllerState s) => new()

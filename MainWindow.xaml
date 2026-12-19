@@ -2,8 +2,9 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="DS Hub"
-        Width="920" Height="720"
-        ResizeMode="CanMinimize"
+        Width="920" Height="690"
+        MinWidth="880" MinHeight="600"
+        ResizeMode="CanResize"
         WindowStartupLocation="CenterScreen"
         Background="{StaticResource BgCanvas}"
         Foreground="{StaticResource TextPrimary}"
@@ -29,7 +30,7 @@
                 <!-- Brand + Connection Status -->
                 <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
                     <Border Width="38" Height="38" CornerRadius="10" Background="{StaticResource AccentSoftBrush}" BorderBrush="{StaticResource AccentBrush}" BorderThickness="1" Margin="0,0,12,0">
-                        <TextBlock Text="🎮" FontSize="19" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        <TextBlock Text="🎮" FontSize="19" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
                     </Border>
                     <StackPanel VerticalAlignment="Center">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -37,11 +38,11 @@
                             <Border x:Name="ConnBadge" Background="#2064748B" CornerRadius="10" Padding="10,3" Margin="10,0,0,0" VerticalAlignment="Center">
                                 <StackPanel Orientation="Horizontal">
                                     <Ellipse x:Name="ConnDot" Width="7" Height="7" Fill="{StaticResource TextMuted}" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                                    <TextBlock x:Name="ConnText" Text="Denetleyici Aranıyor..." FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource TextSecondary}"/>
+                                    <TextBlock x:Name="ConnText" Text="{DynamicResource Status_Searching}" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource TextSecondary}"/>
                                 </StackPanel>
                             </Border>
                         </StackPanel>
-                        <TextBlock x:Name="DeviceSubtitle" Text="USB veya Bluetooth bağlantısı bekleniyor" FontSize="12" Foreground="{StaticResource TextMuted}" Margin="0,2,0,0"/>
+                        <TextBlock x:Name="DeviceSubtitle" Text="{DynamicResource Status_WaitingSub}" FontSize="12" Foreground="{StaticResource TextMuted}" Margin="0,2,0,0"/>
                     </StackPanel>
                 </StackPanel>
 
@@ -49,12 +50,12 @@
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                     <Border x:Name="BatteryPill" Height="34" Background="{StaticResource BgSurface}" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="1" CornerRadius="8" Padding="12,0" Margin="0,0,10,0" Visibility="Collapsed">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock x:Name="BatteryIcon" Text="🔋" FontSize="13" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="BatteryIcon" Text="🔋" FontSize="13" Margin="0,0,6,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
                             <TextBlock x:Name="BatteryText" Text="--%" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Border>
 
-                    <Button x:Name="StartStopBtn" Content="Durdur" Style="{StaticResource PrimaryButton}" Height="34" MinWidth="100" Click="StartStopBtn_Click"/>
+                    <Button x:Name="StartStopBtn" Content="{DynamicResource Btn_Stop}" Style="{StaticResource PrimaryButton}" Height="34" MinWidth="100" Click="StartStopBtn_Click"/>
                 </StackPanel>
             </Grid>
         </Border>
@@ -63,41 +64,57 @@
         <Grid x:Name="SlotBarGrid" Grid.Row="1" Margin="0,0,0,8" Visibility="Collapsed">
             <RadioButton x:Name="SlotRadio0" GroupName="ControllerSlots" Tag="0" Style="{StaticResource SlotCardRadio}" Height="34" IsChecked="True" Checked="SlotRadio_Checked" Visibility="Collapsed">
                 <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <Ellipse x:Name="SlotDot0" Width="8" Height="8" Fill="{StaticResource TextMuted}" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                        <TextBlock x:Name="SlotTitle0" Text="Kol 1" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="SlotTitle0" Text="" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
                     </StackPanel>
-                    <TextBlock x:Name="SlotMeta0" Text="Boş" FontSize="11.5" Foreground="{StaticResource TextMuted}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="SlotMeta0" Text="" FontSize="11.5" Foreground="{StaticResource TextMuted}" HorizontalAlignment="Right" VerticalAlignment="Center" Grid.Column="1"/>
                 </Grid>
             </RadioButton>
 
             <RadioButton x:Name="SlotRadio1" GroupName="ControllerSlots" Tag="1" Style="{StaticResource SlotCardRadio}" Height="34" Checked="SlotRadio_Checked" Visibility="Collapsed">
                 <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <Ellipse x:Name="SlotDot1" Width="8" Height="8" Fill="{StaticResource TextMuted}" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                        <TextBlock x:Name="SlotTitle1" Text="Kol 2" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="SlotTitle1" Text="" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
                     </StackPanel>
-                    <TextBlock x:Name="SlotMeta1" Text="Boş" FontSize="11.5" Foreground="{StaticResource TextMuted}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="SlotMeta1" Text="" FontSize="11.5" Foreground="{StaticResource TextMuted}" HorizontalAlignment="Right" VerticalAlignment="Center" Grid.Column="1"/>
                 </Grid>
             </RadioButton>
 
             <RadioButton x:Name="SlotRadio2" GroupName="ControllerSlots" Tag="2" Style="{StaticResource SlotCardRadio}" Height="34" Checked="SlotRadio_Checked" Visibility="Collapsed">
                 <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <Ellipse x:Name="SlotDot2" Width="8" Height="8" Fill="{StaticResource TextMuted}" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                        <TextBlock x:Name="SlotTitle2" Text="Kol 3" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="SlotTitle2" Text="" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
                     </StackPanel>
-                    <TextBlock x:Name="SlotMeta2" Text="Boş" FontSize="11.5" Foreground="{StaticResource TextMuted}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="SlotMeta2" Text="" FontSize="11.5" Foreground="{StaticResource TextMuted}" HorizontalAlignment="Right" VerticalAlignment="Center" Grid.Column="1"/>
                 </Grid>
             </RadioButton>
 
             <RadioButton x:Name="SlotRadio3" GroupName="ControllerSlots" Tag="3" Style="{StaticResource SlotCardRadio}" Height="34" Checked="SlotRadio_Checked" Visibility="Collapsed">
                 <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <Ellipse x:Name="SlotDot3" Width="8" Height="8" Fill="{StaticResource TextMuted}" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                        <TextBlock x:Name="SlotTitle3" Text="Kol 4" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="SlotTitle3" Text="" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
                     </StackPanel>
-                    <TextBlock x:Name="SlotMeta3" Text="Boş" FontSize="11.5" Foreground="{StaticResource TextMuted}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="SlotMeta3" Text="" FontSize="11.5" Foreground="{StaticResource TextMuted}" HorizontalAlignment="Right" VerticalAlignment="Center" Grid.Column="1"/>
                 </Grid>
             </RadioButton>
         </Grid>
@@ -116,871 +133,1042 @@
         </Grid>
 
         <!-- PAGE 1: KONTROL -->
-        <Grid x:Name="PageControl" Grid.Row="3">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="12"/>
-                    <ColumnDefinition Width="*"/>
-                </Grid.ColumnDefinitions>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="10"/>
-                    <RowDefinition Height="Auto"/>
-                </Grid.RowDefinitions>
-
-                <!-- CARD 1: VIRTUAL OUTPUT MODE -->
-                <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource CardBorder}" Padding="15,13">
-                    <StackPanel>
-                        <TextBlock Text="{DynamicResource Ctrl_VirtualMode}" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" Margin="0,0,0,10"/>
-
-                        <RadioButton x:Name="ModeXboxRadio" GroupName="OutputMode" Style="{StaticResource ModeCardRadio}" Margin="0,0,0,8" Checked="OutputMode_Changed">
-                            <StackPanel>
-                                <TextBlock Text="{DynamicResource Ctrl_XboxTitle}" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}"/>
-                                <TextBlock Text="{DynamicResource Ctrl_XboxSub}" FontSize="11.5" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,0"/>
-                            </StackPanel>
-                        </RadioButton>
-
-                        <RadioButton x:Name="ModeDs4Radio" GroupName="OutputMode" Style="{StaticResource ModeCardRadio}" Checked="OutputMode_Changed">
-                            <StackPanel>
-                                <TextBlock Text="{DynamicResource Ctrl_Ds4Title}" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}"/>
-                                <TextBlock Text="{DynamicResource Ctrl_Ds4Sub}" FontSize="11.5" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,0"/>
-                            </StackPanel>
-                        </RadioButton>
-                    </StackPanel>
-                </Border>
-
-                <!-- CARD 2: LIGHTBAR -->
-                <Border Grid.Row="0" Grid.Column="2" Style="{StaticResource CardBorder}" Padding="15,13">
-                    <StackPanel>
-                        <Grid Margin="0,0,0,10">
-                            <TextBlock Text="{DynamicResource Ctrl_Lightbar}" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                <TextBlock x:Name="LightbarHexText" Text="#4F8CFF" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                <Border x:Name="LightbarPreview" Width="46" Height="16" CornerRadius="8" Background="#4F8CFF" BorderBrush="#50FFFFFF" BorderThickness="1"/>
-                            </StackPanel>
-                        </Grid>
-
-                        <!-- Interactive HSV Color Palette -->
-                        <StackPanel x:Name="ColorPalettePanel">
-                            <Border CornerRadius="8" Height="92" ClipToBounds="True" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="1" Cursor="Cross">
-                                <Grid x:Name="ColorSvArea" Background="Transparent"
-                                      MouseLeftButtonDown="ColorSvArea_MouseDown"
-                                      MouseMove="ColorSvArea_MouseMove"
-                                      MouseLeftButtonUp="ColorSvArea_MouseUp"
+        <ScrollViewer x:Name="PageControl" Grid.Row="3" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False" PanningMode="VerticalOnly">
+            <Grid MinHeight="{Binding ViewportHeight, RelativeSource={RelativeSource AncestorType=ScrollViewer}}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="12"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="10"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+    
+                    <!-- CARD 1: VIRTUAL OUTPUT MODE -->
+                    <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource CardBorder}" Padding="15,13">
+                        <StackPanel>
+                            <TextBlock Text="{DynamicResource Ctrl_VirtualMode}" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" Margin="0,0,0,10"/>
+    
+                            <RadioButton x:Name="ModeXboxRadio" GroupName="OutputMode" Style="{StaticResource ModeCardRadio}" Margin="0,0,0,8" Checked="OutputMode_Changed">
+                                <StackPanel>
+                                    <TextBlock Text="{DynamicResource Ctrl_XboxTitle}" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}"/>
+                                    <TextBlock Text="{DynamicResource Ctrl_XboxSub}" FontSize="11.5" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,0"/>
+                                </StackPanel>
+                            </RadioButton>
+    
+                            <RadioButton x:Name="ModeDs4Radio" GroupName="OutputMode" Style="{StaticResource ModeCardRadio}" Checked="OutputMode_Changed">
+                                <StackPanel>
+                                    <TextBlock Text="{DynamicResource Ctrl_Ds4Title}" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}"/>
+                                    <TextBlock Text="{DynamicResource Ctrl_Ds4Sub}" FontSize="11.5" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,0"/>
+                                </StackPanel>
+                            </RadioButton>
+                        </StackPanel>
+                    </Border>
+    
+                    <!-- CARD 2: LIGHTBAR -->
+                    <Border Grid.Row="0" Grid.Column="2" Style="{StaticResource CardBorder}" Padding="15,13">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{DynamicResource Ctrl_Lightbar}" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Grid.Column="1">
+                                    <TextBlock x:Name="LightbarHexText" Text="#4F8CFF" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <Border x:Name="LightbarPreview" Width="46" Height="16" CornerRadius="8" Background="#4F8CFF" BorderBrush="#50FFFFFF" BorderThickness="1"/>
+                                </StackPanel>
+                            </Grid>
+    
+                            <!-- Interactive HSV Color Palette -->
+                            <StackPanel x:Name="ColorPalettePanel">
+                                <Border CornerRadius="8" Height="92" ClipToBounds="True" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="1" Cursor="Cross">
+                                    <Grid x:Name="ColorSvArea" Background="Transparent" Focusable="True"
+                                          AutomationProperties.Name="{DynamicResource Ctrl_Lightbar}"
+                                          MouseLeftButtonDown="ColorSvArea_MouseDown"
+                                          MouseMove="ColorSvArea_MouseMove"
+                                          MouseLeftButtonUp="ColorSvArea_MouseUp"
+                                          LostMouseCapture="ColorSvArea_LostMouseCapture"
+                                          KeyDown="ColorSvArea_KeyDown"
+                                          SizeChanged="ColorPalette_SizeChanged">
+                                        <Rectangle x:Name="ColorSvHueRect" Fill="#4F8CFF"/>
+                                        <Rectangle>
+                                            <Rectangle.Fill>
+                                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                                    <GradientStop Color="#FFFFFFFF" Offset="0"/>
+                                                    <GradientStop Color="#00FFFFFF" Offset="1"/>
+                                                </LinearGradientBrush>
+                                            </Rectangle.Fill>
+                                        </Rectangle>
+                                        <Rectangle>
+                                            <Rectangle.Fill>
+                                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                                    <GradientStop Color="#00000000" Offset="0"/>
+                                                    <GradientStop Color="#FF000000" Offset="1"/>
+                                                </LinearGradientBrush>
+                                            </Rectangle.Fill>
+                                        </Rectangle>
+                                        <Canvas IsHitTestVisible="False">
+                                            <Border x:Name="ColorSvThumb" Width="14" Height="14" CornerRadius="7" BorderBrush="White" BorderThickness="2" Background="#40000000">
+                                                <Border.Effect>
+                                                    <DropShadowEffect Color="Black" BlurRadius="4" ShadowDepth="0" Opacity="0.85"/>
+                                                </Border.Effect>
+                                            </Border>
+                                        </Canvas>
+                                    </Grid>
+                                </Border>
+    
+                                <!-- Rainbow Hue Bar -->
+                                <Grid Height="18" Margin="0,9,0,10" Cursor="Hand" Focusable="True"
+                                      x:Name="ColorHueBar"
+                                      AutomationProperties.Name="{DynamicResource Ctrl_Lightbar}"
+                                      Background="Transparent"
+                                      MouseLeftButtonDown="ColorHueBar_MouseDown"
+                                      MouseMove="ColorHueBar_MouseMove"
+                                      MouseLeftButtonUp="ColorHueBar_MouseUp"
+                                      LostMouseCapture="ColorHueBar_LostMouseCapture"
+                                      KeyDown="ColorHueBar_KeyDown"
                                       SizeChanged="ColorPalette_SizeChanged">
-                                    <Rectangle x:Name="ColorSvHueRect" Fill="#4F8CFF"/>
-                                    <Rectangle>
-                                        <Rectangle.Fill>
+                                    <Border Height="12" CornerRadius="6" VerticalAlignment="Center" BorderBrush="#30FFFFFF" BorderThickness="1">
+                                        <Border.Background>
                                             <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                                <GradientStop Color="#FFFFFFFF" Offset="0"/>
-                                                <GradientStop Color="#00FFFFFF" Offset="1"/>
+                                                <GradientStop Color="#FF0000" Offset="0.00"/>
+                                                <GradientStop Color="#FFFF00" Offset="0.17"/>
+                                                <GradientStop Color="#00FF00" Offset="0.33"/>
+                                                <GradientStop Color="#00FFFF" Offset="0.50"/>
+                                                <GradientStop Color="#0000FF" Offset="0.67"/>
+                                                <GradientStop Color="#FF00FF" Offset="0.83"/>
+                                                <GradientStop Color="#FF0000" Offset="1.00"/>
                                             </LinearGradientBrush>
-                                        </Rectangle.Fill>
-                                    </Rectangle>
-                                    <Rectangle>
-                                        <Rectangle.Fill>
-                                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                                <GradientStop Color="#00000000" Offset="0"/>
-                                                <GradientStop Color="#FF000000" Offset="1"/>
-                                            </LinearGradientBrush>
-                                        </Rectangle.Fill>
-                                    </Rectangle>
+                                        </Border.Background>
+                                    </Border>
                                     <Canvas IsHitTestVisible="False">
-                                        <Border x:Name="ColorSvThumb" Width="14" Height="14" CornerRadius="7" BorderBrush="White" BorderThickness="2" Background="#40000000">
+                                        <Border x:Name="ColorHueThumb" Width="16" Height="16" CornerRadius="8" BorderBrush="White" BorderThickness="2" Background="#4F8CFF" Canvas.Top="1">
                                             <Border.Effect>
                                                 <DropShadowEffect Color="Black" BlurRadius="4" ShadowDepth="0" Opacity="0.85"/>
                                             </Border.Effect>
                                         </Border>
                                     </Canvas>
                                 </Grid>
-                            </Border>
+                            </StackPanel>
 
-                            <!-- Rainbow Hue Bar -->
-                            <Grid Height="18" Margin="0,9,0,10" Cursor="Hand"
-                                  x:Name="ColorHueBar"
-                                  Background="Transparent"
-                                  MouseLeftButtonDown="ColorHueBar_MouseDown"
-                                  MouseMove="ColorHueBar_MouseMove"
-                                  MouseLeftButtonUp="ColorHueBar_MouseUp"
-                                  SizeChanged="ColorPalette_SizeChanged">
-                                <Border Height="12" CornerRadius="6" VerticalAlignment="Center" BorderBrush="#30FFFFFF" BorderThickness="1">
-                                    <Border.Background>
-                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                            <GradientStop Color="#FF0000" Offset="0.00"/>
-                                            <GradientStop Color="#FFFF00" Offset="0.17"/>
-                                            <GradientStop Color="#00FF00" Offset="0.33"/>
-                                            <GradientStop Color="#00FFFF" Offset="0.50"/>
-                                            <GradientStop Color="#0000FF" Offset="0.67"/>
-                                            <GradientStop Color="#FF00FF" Offset="0.83"/>
-                                            <GradientStop Color="#FF0000" Offset="1.00"/>
-                                        </LinearGradientBrush>
-                                    </Border.Background>
-                                </Border>
-                                <Canvas IsHitTestVisible="False">
-                                    <Border x:Name="ColorHueThumb" Width="16" Height="16" CornerRadius="8" BorderBrush="White" BorderThickness="2" Background="#4F8CFF" Canvas.Top="1">
-                                        <Border.Effect>
-                                            <DropShadowEffect Color="Black" BlurRadius="4" ShadowDepth="0" Opacity="0.85"/>
-                                        </Border.Effect>
-                                    </Border>
-                                </Canvas>
-                            </Grid>
-
-                            <!-- Last 5 Used Colors + LED Off -->
+                            <!-- Last 5 Used Colors + LED Off (kept enabled even in battery mode so user can switch back in 1 click) -->
                             <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                     <TextBlock Text="{DynamicResource Ctrl_Recent5}" FontSize="11.5" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center" Margin="0,0,10,0"/>
                                     <StackPanel x:Name="RecentColorsPanel" Orientation="Horizontal"/>
                                 </StackPanel>
-                                <Button Content="{DynamicResource Ctrl_LedOff}" Style="{StaticResource CompactButton}" HorizontalAlignment="Right" VerticalAlignment="Center" Click="LightbarOffBtn_Click"/>
+                                <Button Content="{DynamicResource Ctrl_LedOff}" Style="{StaticResource CompactButton}" HorizontalAlignment="Right" VerticalAlignment="Center" Click="LightbarOffBtn_Click" Grid.Column="1"/>
                             </Grid>
-                        </StackPanel>
-
-                        <!-- Brightness Slider -->
-                        <Grid Margin="0,0,0,2">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="22"/>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="38"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="☀" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center"/>
-                            <Slider x:Name="SliderBrightness" Grid.Column="1" Minimum="0" Maximum="100" Style="{StaticResource FluentSlider}" ValueChanged="LightbarBrightness_Changed"/>
-                            <TextBlock x:Name="TextBrightness" Grid.Column="2" Text="%85" Foreground="{StaticResource TextSecondary}" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="12"/>
-                        </Grid>
-
-                        <Border Background="{StaticResource BgSurface}" CornerRadius="8" Padding="11,7" Margin="0,6,0,0">
-                            <Grid>
-                                <TextBlock Text="{DynamicResource Ctrl_BatteryColor}" FontSize="12" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
-                                <CheckBox x:Name="BatteryColorToggle" Style="{StaticResource FluentToggle}" HorizontalAlignment="Right" Checked="BatteryColorToggle_Changed" Unchecked="BatteryColorToggle_Changed"/>
-                            </Grid>
-                        </Border>
-                    </StackPanel>
-                </Border>
-
-                <!-- CARD 3: PROFILES (BUILT-IN + CUSTOM) -->
-                <Border Grid.Row="2" Grid.Column="0" Style="{StaticResource CardBorder}" Padding="15,13">
-                    <StackPanel>
-                        <Grid Margin="0,0,0,8">
-                            <TextBlock Text="{DynamicResource Ctrl_Profiles}" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
-                            <Border Background="{StaticResource AccentSoftBrush}" CornerRadius="6" Padding="9,3" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                <TextBlock x:Name="ActiveProfileText" Text="Varsayılan" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}"/>
-                            </Border>
-                        </Grid>
-
-                        <WrapPanel x:Name="ProfilesWrapPanel" Margin="0,0,0,4"/>
-
-                        <TextBlock x:Name="ProfileSummaryText" Text="" FontSize="11.5" Foreground="{StaticResource TextMuted}" Margin="0,0,0,8" TextTrimming="CharacterEllipsis"/>
-
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="8"/>
-                                <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="6"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBox x:Name="ProfileNameBox" Grid.Column="0" Style="{StaticResource ModernTextBox}" Tag="{DynamicResource Ctrl_ProfilePlaceholder}" ToolTip="{DynamicResource Ctrl_ProfilePlaceholder}"/>
-                            <Button Grid.Column="2" Content="{DynamicResource Ctrl_Save}" Style="{StaticResource CompactPrimaryButton}" Height="32" MinWidth="72" Click="SaveProfileBtn_Click"/>
-                            <Button x:Name="DeleteProfileBtn" Grid.Column="4" Content="{DynamicResource Ctrl_Delete}" Style="{StaticResource CompactButton}" Height="32" MinWidth="52" IsEnabled="False" Click="DeleteProfileBtn_Click"/>
-                        </Grid>
-                    </StackPanel>
-                </Border>
-
-                <!-- CARD 4: TOUCHPAD -->
-                <Border Grid.Row="2" Grid.Column="2" Style="{StaticResource CardBorder}" Padding="15,13">
-                    <StackPanel>
-                        <TextBlock Text="{DynamicResource Ctrl_Touchpad}" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" Margin="0,0,0,10"/>
-
-                        <Border Background="{StaticResource BgSurface}" CornerRadius="8" Padding="11,7" Margin="0,0,0,7">
-                            <Grid>
-                                <TextBlock Text="{DynamicResource Ctrl_TouchMouse}" FontSize="12.5" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
-                                <CheckBox x:Name="TouchpadMouseToggle" Style="{StaticResource FluentToggle}" HorizontalAlignment="Right" Checked="TouchpadToggle_Changed" Unchecked="TouchpadToggle_Changed"/>
-                            </Grid>
-                        </Border>
-
-                        <Border Background="{StaticResource BgSurface}" CornerRadius="8" Padding="11,7" Margin="0,0,0,10">
-                            <Grid>
-                                <TextBlock Text="{DynamicResource Ctrl_TouchTap}" FontSize="12.5" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
-                                <CheckBox x:Name="TouchpadTapToggle" Style="{StaticResource FluentToggle}" HorizontalAlignment="Right" Checked="TouchpadToggle_Changed" Unchecked="TouchpadToggle_Changed"/>
-                            </Grid>
-                        </Border>
-
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="42"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="{DynamicResource Ctrl_Sensitivity}" FontSize="12.5" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                            <Slider x:Name="TouchpadSensSlider" Grid.Column="1" Minimum="0.5" Maximum="3.0" SmallChange="0.1" Style="{StaticResource FluentSlider}" ValueChanged="TouchpadSens_Changed"/>
-                            <TextBlock x:Name="TouchpadSensText" Grid.Column="2" Text="1.5x" FontSize="12" Foreground="{StaticResource TextSecondary}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                        </Grid>
-                    </StackPanel>
-                </Border>
-            </Grid>
-        </Grid>
-
-        <!-- PAGE 2: SES & MIKROFON -->
-        <Grid x:Name="PageAudio" Grid.Row="3" Visibility="Collapsed">
-            <StackPanel>
-                <!-- Audio Driver / Hardware Requirement Gate Card -->
-                <Border x:Name="AudioDriverLockCard" Style="{StaticResource CardBorder}" Margin="0,0,0,10" Visibility="Collapsed">
-                    <StackPanel MaxWidth="560" HorizontalAlignment="Center" Margin="12,18">
-                        <Border Background="#22F59E0B" BorderBrush="{StaticResource WarningBrush}" BorderThickness="1" CornerRadius="8" Padding="10,4" HorizontalAlignment="Center" Margin="0,0,0,12">
-                            <TextBlock x:Name="AudioDriverLockBadgeText" Text="Ses Sürücüsü Gerekli" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource WarningBrush}"/>
-                        </Border>
-                        <TextBlock x:Name="AudioDriverLockTitleText" Text="Ses &amp; Mikrofon Özellikleri Kilitli" FontSize="17.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" TextAlignment="Center" Margin="0,0,0,8"/>
-                        <TextBlock x:Name="AudioDriverLockDescText" Text="Ses menüsünü, 3.5mm AUX çıkışını ve mikrofon özelliklerini kullanabilmek için uygulama içindeki dahili VB-CABLE sanal ses sürücüsünü kurmanız gerekir." FontSize="12.5" Foreground="{StaticResource TextSecondary}" TextAlignment="Center" TextWrapping="Wrap" Margin="0,0,0,14"/>
-                        <Border Background="{StaticResource BgSurface}" CornerRadius="8" Padding="14,9" Margin="0,0,0,14">
-                            <TextBlock x:Name="AudioLockStatusText" Text="Dahili sürücü paketi hazır — tek tıkla çevrimdışı kurulur." FontSize="12" Foreground="{StaticResource TextSecondary}" TextAlignment="Center" TextWrapping="Wrap"/>
-                        </Border>
-                        <StackPanel x:Name="AudioLockButtonsPanel" Orientation="Horizontal" HorizontalAlignment="Center">
-                            <Button x:Name="AudioLockInstallBtn" Content="{DynamicResource Audio_InstallBtn}" Style="{StaticResource PrimaryButton}" MinWidth="172" Click="InstallVbCableBtn_Click"/>
-                            <Button x:Name="AudioLockRefreshBtn" Content="{DynamicResource Audio_CheckBtn}" Style="{StaticResource SecondaryButton}" Margin="10,0,0,0" MinWidth="148" Click="RefreshAudioBtn_Click"/>
-                        </StackPanel>
-                    </StackPanel>
-                </Border>
-
-                <!-- Audio Features Content (hidden & disabled until driver/hardware supports audio) -->
-                <StackPanel x:Name="AudioControlsPanel">
-                <!-- Audio Live Status Banner -->
-                <Border x:Name="AudioBanner" Background="#184F8CFF" BorderBrush="#384F8CFF" BorderThickness="1" CornerRadius="10" Padding="13,8" Margin="0,0,0,10">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Ellipse x:Name="AudioBannerDot" Width="8" Height="8" Fill="{StaticResource AccentBrush}" Margin="0,0,10,0" VerticalAlignment="Center"/>
-                            <TextBlock x:Name="AudioBannerText" Text="{DynamicResource Audio_BannerIdle}" FontSize="12" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" VerticalAlignment="Center"/>
-                        </StackPanel>
-                        <Button x:Name="EnableAudioEndpointsBtn" Grid.Column="1" Content="{DynamicResource Audio_EnableBtn}" Style="{StaticResource CompactPrimaryButton}" Margin="12,0,0,0" Visibility="Collapsed" Click="EnableAudioEndpointsBtn_Click"/>
-                    </Grid>
-                </Border>
-
-                <!-- Main 2-Column Audio Cards -->
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="12"/>
-                        <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
-
-                    <!-- LEFT CARD: 3.5MM AUX & SPEAKER OUTPUT -->
-                    <Border Grid.Column="0" Style="{StaticResource CardBorder}" Padding="15,12">
-                        <StackPanel>
-                            <Grid Margin="0,0,0,10">
-                                <StackPanel>
-                                    <TextBlock Text="{DynamicResource Audio_OutTitle}" FontSize="14" FontWeight="SemiBold"/>
-                                    <TextBlock x:Name="AuxEndpointNameText" Text="{DynamicResource Audio_Waiting}" FontSize="11.5" Foreground="{StaticResource TextMuted}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
-                                </StackPanel>
-                                <Border x:Name="AuxJackBadge" Background="#2064748B" CornerRadius="8" Padding="9,3" HorizontalAlignment="Right" VerticalAlignment="Top">
-                                    <TextBlock x:Name="AuxJackBadgeText" Text="{DynamicResource Audio_AuxNone}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextSecondary}"/>
-                                </Border>
-                            </Grid>
-
-                            <!-- Quick Playback Actions -->
-                            <Grid Margin="0,0,0,10">
+    
+                            <!-- Brightness Slider -->
+                            <Grid Margin="0,0,0,2">
                                 <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="22"/>
                                     <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="8"/>
-                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="38"/>
                                 </Grid.ColumnDefinitions>
-                                <Button x:Name="SetAuxDefaultBtn" Grid.Column="0" Content="{DynamicResource Audio_SetOutDef}" Style="{StaticResource PrimaryButton}" Height="33" Click="SetAuxDefaultBtn_Click"/>
-                                <Button x:Name="TestAuxBtn" Grid.Column="2" Content="{DynamicResource Audio_TestSound}" Style="{StaticResource SecondaryButton}" Height="33" MinWidth="92" Click="TestAuxBtn_Click"/>
+                                <TextBlock Grid.Column="0" Text="☀" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                                <Slider x:Name="SliderBrightness" Grid.Column="1" Minimum="0" Maximum="100" Style="{StaticResource FluentSlider}" ValueChanged="LightbarBrightness_Changed" AutomationProperties.Name="{DynamicResource Ctrl_Brightness}"/>
+                                <TextBlock x:Name="TextBrightness" Grid.Column="2" Text="%85" Foreground="{StaticResource TextSecondary}" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="12"/>
                             </Grid>
-
-                            <!-- Headphone (AUX) Volume -->
-                            <Grid Margin="0,0,0,2">
-                                <TextBlock Text="{DynamicResource Audio_AuxVol}" FontSize="12" Foreground="{StaticResource TextSecondary}"/>
-                                <TextBlock x:Name="AuxVolText" Text="%85" FontSize="12" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Right"/>
-                            </Grid>
-                            <Slider x:Name="AuxVolSlider" Minimum="0" Maximum="100" Style="{StaticResource FluentSlider}" Margin="0,0,0,8" ValueChanged="AudioVolumeSlider_Changed"/>
-
-                            <!-- Internal Controller Speaker Volume -->
-                            <Grid Margin="0,0,0,2">
-                                <TextBlock Text="{DynamicResource Audio_SpkVol}" FontSize="12" Foreground="{StaticResource TextSecondary}"/>
-                                <TextBlock x:Name="SpeakerVolText" Text="%60" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextSecondary}" HorizontalAlignment="Right"/>
-                            </Grid>
-                            <Slider x:Name="SpeakerVolSlider" Minimum="0" Maximum="100" Style="{StaticResource FluentSlider}" Margin="0,0,0,8" ValueChanged="AudioVolumeSlider_Changed"/>
-
-                            <!-- Output Path Selector -->
-                            <TextBlock Text="{DynamicResource Audio_Routing}" FontSize="12" Foreground="{StaticResource TextSecondary}" Margin="0,0,0,5"/>
-                            <WrapPanel Margin="0,0,0,4">
-                                <RadioButton x:Name="OutPathAuto" GroupName="AudioOutPath" Tag="Auto" Content="{DynamicResource Ctrl_Auto}" Style="{StaticResource PillOptionRadio}" Checked="AudioRouting_Changed"/>
-                                <RadioButton x:Name="OutPathHeadphones" GroupName="AudioOutPath" Tag="Headphones" Content="3.5mm AUX" Style="{StaticResource PillOptionRadio}" Checked="AudioRouting_Changed"/>
-                                <RadioButton x:Name="OutPathSpeaker" GroupName="AudioOutPath" Tag="InternalSpeaker" Content="{DynamicResource Audio_Speaker}" Style="{StaticResource PillOptionRadio}" Checked="AudioRouting_Changed"/>
-                            </WrapPanel>
-
-                            <!-- DS4 Bluetooth Wireless Audio Toggle -->
-                            <Border x:Name="BtAudioToggleBar" Background="{StaticResource BgSurface}" CornerRadius="8" Padding="11,8" Margin="0,0,0,7">
-                                <Grid>
-                                    <StackPanel Margin="0,0,12,0">
-                                        <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="{DynamicResource Audio_BtWireless}" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                                            <Border x:Name="BtAudioStatePill" Background="#2064748B" CornerRadius="6" Padding="7,2" Margin="8,0,0,0" VerticalAlignment="Center">
-                                                <TextBlock x:Name="BtAudioStateText" Text="{DynamicResource Audio_Ready}" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource TextSecondary}"/>
-                                            </Border>
-                                        </StackPanel>
-                                        <TextBlock x:Name="BtAudioSubText" Text="{DynamicResource Audio_BtSubDefault}" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
-                                    </StackPanel>
-                                    <CheckBox x:Name="Ds4BtAudioToggle" Style="{StaticResource FluentToggle}" HorizontalAlignment="Right" Checked="Ds4BtAudioToggle_Changed" Unchecked="Ds4BtAudioToggle_Changed"/>
-                                </Grid>
-                            </Border>
-
-                            <!-- Windows Virtual Output Device (VB-CABLE) -->
-                            <Border x:Name="VirtualCableBar" Background="{StaticResource BgSurface}" CornerRadius="8" Padding="11,8">
+    
+                            <Border Background="{StaticResource BgSurface}" CornerRadius="8" Padding="11,7" Margin="0,6,0,0">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
-                                    <StackPanel Grid.Column="0" Margin="0,0,10,0" VerticalAlignment="Center">
-                                        <TextBlock x:Name="VirtualCableTitleText" Text="{DynamicResource Audio_WinOutDev}" FontSize="12" FontWeight="SemiBold"/>
-                                        <TextBlock x:Name="VirtualCableSubText" Text="{DynamicResource Audio_WinOutSub}" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
-                                    </StackPanel>
-                                    <Button x:Name="InstallVbCableBtn" Grid.Column="1" Content="{DynamicResource Audio_OneClickInstall}" Style="{StaticResource CompactPrimaryButton}" VerticalAlignment="Center" Click="InstallVbCableBtn_Click"/>
+                                    <TextBlock Text="{DynamicResource Ctrl_BatteryColor}" FontSize="12" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                    <CheckBox x:Name="BatteryColorToggle" Style="{StaticResource FluentToggle}" HorizontalAlignment="Right" Checked="BatteryColorToggle_Changed" Unchecked="BatteryColorToggle_Changed" Grid.Column="1" AutomationProperties.Name="{DynamicResource Ctrl_BatteryColor}"/>
                                 </Grid>
                             </Border>
                         </StackPanel>
                     </Border>
-
-                    <!-- RIGHT CARD: CONTROLLER MICROPHONE -->
-                    <Border Grid.Column="2" Style="{StaticResource CardBorder}" Padding="15,12">
+    
+                    <!-- CARD 3: PROFILES (BUILT-IN + CUSTOM) -->
+                    <Border Grid.Row="2" Grid.Column="0" Style="{StaticResource CardBorder}" Padding="15,13">
                         <StackPanel>
-                            <Grid Margin="0,0,0,10">
-                                <StackPanel>
-                                    <TextBlock Text="{DynamicResource Audio_MicTitle}" FontSize="14" FontWeight="SemiBold"/>
-                                    <TextBlock x:Name="MicEndpointNameText" Text="{DynamicResource Audio_Waiting}" FontSize="11.5" Foreground="{StaticResource TextMuted}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
-                                </StackPanel>
-                                <Border x:Name="MicStatusBadge" Background="#2064748B" CornerRadius="8" Padding="9,3" HorizontalAlignment="Right" VerticalAlignment="Top">
-                                    <TextBlock x:Name="MicStatusBadgeText" Text="{DynamicResource Audio_Waiting}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextSecondary}"/>
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{DynamicResource Ctrl_Profiles}" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                <Border Background="{StaticResource AccentSoftBrush}" CornerRadius="6" Padding="9,3" HorizontalAlignment="Right" VerticalAlignment="Center" Grid.Column="1">
+                                    <TextBlock x:Name="ActiveProfileText" Text="{DynamicResource Prof_Default_Name}" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}"/>
                                 </Border>
                             </Grid>
-
-                            <!-- Quick Mic Actions -->
-                            <Grid Margin="0,0,0,10">
+    
+                            <WrapPanel x:Name="ProfilesWrapPanel" Margin="0,0,0,4"/>
+    
+                            <TextBlock x:Name="ProfileSummaryText" Text="" FontSize="11.5" Foreground="{StaticResource TextMuted}" Margin="0,0,0,8" TextTrimming="CharacterEllipsis"/>
+    
+                            <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="8"/>
                                     <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="6"/>
+                                    <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
-                                <Button x:Name="SetMicDefaultBtn" Grid.Column="0" Content="{DynamicResource Audio_SetMicDef}" Style="{StaticResource PrimaryButton}" Height="33" Click="SetMicDefaultBtn_Click"/>
-                                <Button x:Name="ToggleMicMuteBtn" Grid.Column="2" Content="{DynamicResource Audio_Mute}" Style="{StaticResource SecondaryButton}" Height="33" MinWidth="92" Click="ToggleMicMuteBtn_Click"/>
+                                <TextBox x:Name="ProfileNameBox" Grid.Column="0" Style="{StaticResource ModernTextBox}" Tag="{DynamicResource Ctrl_ProfilePlaceholder}" ToolTip="{DynamicResource Ctrl_ProfilePlaceholder}" MaxLength="40" KeyDown="ProfileNameBox_KeyDown"/>
+                                <Button Grid.Column="2" Content="{DynamicResource Ctrl_Save}" Style="{StaticResource CompactPrimaryButton}" Height="32" MinWidth="72" Click="SaveProfileBtn_Click"/>
+                                <Button x:Name="DeleteProfileBtn" Grid.Column="4" Content="{DynamicResource Ctrl_Delete}" Style="{StaticResource CompactButton}" Height="32" MinWidth="52" IsEnabled="False" Click="DeleteProfileBtn_Click"/>
                             </Grid>
-
-                            <!-- Live Mic VU Level Meter + Sidetone -->
-                            <Border Background="{StaticResource BgSurface}" CornerRadius="8" Padding="11,8" Margin="0,0,0,10">
-                                <StackPanel>
-                                    <Grid Margin="0,0,0,6">
-                                        <TextBlock Text="{DynamicResource Audio_MicLevel}" FontSize="12" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center"/>
-                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                            <TextBlock Text="{DynamicResource Audio_ListenBack}" FontSize="11.5" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                            <CheckBox x:Name="MicListenBackToggle" Style="{StaticResource FluentToggle}" Checked="MicListenBackToggle_Changed" Unchecked="MicListenBackToggle_Changed"/>
-                                        </StackPanel>
-                                    </Grid>
-                                    <Border x:Name="MicMeterTrack" Height="8" CornerRadius="4" Background="#0F131C" ClipToBounds="True">
-                                        <Border x:Name="MicMeterFill" Background="{StaticResource SuccessBrush}" CornerRadius="4" HorizontalAlignment="Left" Width="0"/>
-                                    </Border>
-                                </StackPanel>
-                            </Border>
-
-                            <!-- Mic Gain / Volume -->
-                            <Grid Margin="0,0,0,2">
-                                <TextBlock Text="{DynamicResource Audio_MicGain}" FontSize="12" Foreground="{StaticResource TextSecondary}"/>
-                                <TextBlock x:Name="MicVolText" Text="%85" FontSize="12" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Right"/>
-                            </Grid>
-                            <Slider x:Name="MicVolSlider" Minimum="0" Maximum="100" Style="{StaticResource FluentSlider}" Margin="0,0,0,8" ValueChanged="AudioVolumeSlider_Changed"/>
-
-                            <!-- Mic Source Selector (DualSense has Built-in + AUX; DS4 only has 3.5mm AUX mic) -->
-                            <StackPanel x:Name="MicSourceSection">
-                                <TextBlock Text="{DynamicResource Audio_MicSource}" FontSize="12" Foreground="{StaticResource TextSecondary}" Margin="0,0,0,5"/>
-                                <WrapPanel Margin="0,0,0,4">
-                                    <RadioButton x:Name="MicSrcAuto" GroupName="AudioMicSrc" Tag="Auto" Content="{DynamicResource Ctrl_Auto}" Style="{StaticResource PillOptionRadio}" Checked="AudioRouting_Changed"/>
-                                    <RadioButton x:Name="MicSrcBuiltIn" GroupName="AudioMicSrc" Tag="BuiltInMic" Content="{DynamicResource Audio_BuiltIn}" Style="{StaticResource PillOptionRadio}" Checked="AudioRouting_Changed"/>
-                                    <RadioButton x:Name="MicSrcHeadset" GroupName="AudioMicSrc" Tag="HeadsetMic" Content="AUX Mic" Style="{StaticResource PillOptionRadio}" Checked="AudioRouting_Changed"/>
-                                </WrapPanel>
-                            </StackPanel>
-
-                            <!-- Echo & Noise Cancel (DualSense USB hardware DSP only) -->
-                            <Grid x:Name="MicDspRow" Margin="0,0,0,7">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="8"/>
-                                    <ColumnDefinition Width="*"/>
-                                </Grid.ColumnDefinitions>
-                                <Border Grid.Column="0" Background="{StaticResource BgSurface}" CornerRadius="8" Padding="10,7">
-                                    <Grid>
-                                        <TextBlock Text="{DynamicResource Audio_EchoCancel}" FontSize="12" VerticalAlignment="Center"/>
-                                        <CheckBox x:Name="MicEchoCancelToggle" Style="{StaticResource FluentToggle}" HorizontalAlignment="Right" Checked="AudioDspToggle_Changed" Unchecked="AudioDspToggle_Changed"/>
-                                    </Grid>
-                                </Border>
-                                <Border Grid.Column="2" Background="{StaticResource BgSurface}" CornerRadius="8" Padding="10,7">
-                                    <Grid>
-                                        <TextBlock Text="{DynamicResource Audio_NoiseCancel}" FontSize="12" VerticalAlignment="Center"/>
-                                        <CheckBox x:Name="MicNoiseCancelToggle" Style="{StaticResource FluentToggle}" HorizontalAlignment="Right" Checked="AudioDspToggle_Changed" Unchecked="AudioDspToggle_Changed"/>
-                                    </Grid>
-                                </Border>
-                            </Grid>
-
-                            <!-- Bluetooth Mic Hardware Note (DS4 Bluetooth) -->
-                            <Border x:Name="BtMicNoteBar" Background="{StaticResource BgSurface}" CornerRadius="8" Padding="11,8">
-                                <StackPanel>
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="{DynamicResource Audio_BtMicTitle}" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                                        <Border Background="#2064748B" CornerRadius="6" Padding="7,2" Margin="8,0,0,0" VerticalAlignment="Center">
-                                            <TextBlock Text="{DynamicResource Audio_BtMicBadge}" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource TextSecondary}"/>
-                                        </Border>
-                                    </StackPanel>
-                                    <TextBlock Text="{DynamicResource Audio_BtMicDesc}" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,2,0,0" TextWrapping="Wrap"/>
-                                </StackPanel>
-                            </Border>
                         </StackPanel>
                     </Border>
-                </Grid>
-                </StackPanel>
-            </StackPanel>
-        </Grid>
-
-        <!-- PAGE 3: DUALSENSE (PS5) -->
-        <Grid x:Name="PageDualSense" Grid.Row="3" Visibility="Collapsed">
-            <StackPanel>
-                <!-- DualSense Live Status Banner -->
-                <Border x:Name="Ds5Banner" Background="#184F8CFF" BorderBrush="#384F8CFF" BorderThickness="1" CornerRadius="10" Padding="13,8" Margin="0,0,0,10">
-                    <StackPanel Orientation="Horizontal">
-                        <Ellipse x:Name="Ds5BannerDot" Width="8" Height="8" Fill="{StaticResource AccentBrush}" Margin="0,0,10,0" VerticalAlignment="Center"/>
-                        <TextBlock x:Name="Ds5BannerText" Text="{DynamicResource Ds5_BannerDefault}" FontSize="12" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center"/>
-                    </StackPanel>
-                </Border>
-
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="1.1*"/>
-                        <ColumnDefinition Width="12"/>
-                        <ColumnDefinition Width="0.9*"/>
-                    </Grid.ColumnDefinitions>
-
-                    <!-- ADAPTIVE TRIGGERS CARD -->
-                    <Border Grid.Column="0" Style="{StaticResource CardBorder}" Padding="15,12">
+    
+                    <!-- CARD 4: TOUCHPAD -->
+                    <Border Grid.Row="2" Grid.Column="2" Style="{StaticResource CardBorder}" Padding="15,13">
                         <StackPanel>
-                            <TextBlock Text="{DynamicResource Ds5_Triggers}" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,10"/>
-
-                            <!-- L2 Trigger -->
-                            <Border Background="#11151E" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="1" CornerRadius="10" Padding="12,10" Margin="0,0,0,10">
-                                <StackPanel>
-                                    <Grid Margin="0,0,0,6">
-                                        <TextBlock Text="{DynamicResource Ds5_L2}" FontSize="13" FontWeight="SemiBold"/>
-                                        <TextBlock x:Name="L2StrengthText" Text="70%" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                                    </Grid>
-                                    <WrapPanel Margin="0,0,0,2">
-                                        <RadioButton x:Name="L2Off" GroupName="L2Mode" Tag="Off" Content="{DynamicResource Ds5_Off}" Style="{StaticResource PillOptionRadio}" Checked="Ds5TriggerMode_Changed"/>
-                                        <RadioButton x:Name="L2Resistance" GroupName="L2Mode" Tag="Resistance" Content="{DynamicResource Ds5_Resistance}" Style="{StaticResource PillOptionRadio}" Checked="Ds5TriggerMode_Changed"/>
-                                        <RadioButton x:Name="L2Weapon" GroupName="L2Mode" Tag="Weapon" Content="{DynamicResource Ds5_Weapon}" Style="{StaticResource PillOptionRadio}" Checked="Ds5TriggerMode_Changed"/>
-                                        <RadioButton x:Name="L2Vibration" GroupName="L2Mode" Tag="Vibration" Content="{DynamicResource Ds5_Vibration}" Style="{StaticResource PillOptionRadio}" Checked="Ds5TriggerMode_Changed"/>
-                                        <RadioButton x:Name="L2Bow" GroupName="L2Mode" Tag="Bow" Content="{DynamicResource Ds5_Bow}" Style="{StaticResource PillOptionRadio}" Checked="Ds5TriggerMode_Changed"/>
-                                    </WrapPanel>
-                                    <Slider x:Name="L2StrengthSlider" Minimum="10" Maximum="100" Style="{StaticResource FluentSlider}" ValueChanged="Ds5TriggerStrength_Changed"/>
-                                </StackPanel>
-                            </Border>
-
-                            <!-- R2 Trigger -->
-                            <Border Background="#11151E" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="1" CornerRadius="10" Padding="12,10" Margin="0,0,0,10">
-                                <StackPanel>
-                                    <Grid Margin="0,0,0,6">
-                                        <TextBlock Text="{DynamicResource Ds5_R2}" FontSize="13" FontWeight="SemiBold"/>
-                                        <TextBlock x:Name="R2StrengthText" Text="70%" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                                    </Grid>
-                                    <WrapPanel Margin="0,0,0,2">
-                                        <RadioButton x:Name="R2Off" GroupName="R2Mode" Tag="Off" Content="{DynamicResource Ds5_Off}" Style="{StaticResource PillOptionRadio}" Checked="Ds5TriggerMode_Changed"/>
-                                        <RadioButton x:Name="R2Resistance" GroupName="R2Mode" Tag="Resistance" Content="{DynamicResource Ds5_Resistance}" Style="{StaticResource PillOptionRadio}" Checked="Ds5TriggerMode_Changed"/>
-                                        <RadioButton x:Name="R2Weapon" GroupName="R2Mode" Tag="Weapon" Content="{DynamicResource Ds5_Weapon}" Style="{StaticResource PillOptionRadio}" Checked="Ds5TriggerMode_Changed"/>
-                                        <RadioButton x:Name="R2Vibration" GroupName="R2Mode" Tag="Vibration" Content="{DynamicResource Ds5_Vibration}" Style="{StaticResource PillOptionRadio}" Checked="Ds5TriggerMode_Changed"/>
-                                        <RadioButton x:Name="R2Bow" GroupName="R2Mode" Tag="Bow" Content="{DynamicResource Ds5_Bow}" Style="{StaticResource PillOptionRadio}" Checked="Ds5TriggerMode_Changed"/>
-                                    </WrapPanel>
-                                    <Slider x:Name="R2StrengthSlider" Minimum="10" Maximum="100" Style="{StaticResource FluentSlider}" ValueChanged="Ds5TriggerStrength_Changed"/>
-                                </StackPanel>
-                            </Border>
-
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="10"/>
-                                    <ColumnDefinition Width="*"/>
-                                </Grid.ColumnDefinitions>
-                                <Button Grid.Column="0" Content="{DynamicResource Ds5_SyncL2R2}" Style="{StaticResource SecondaryButton}" Height="33" Click="SyncTriggersBtn_Click"/>
-                                <Button Grid.Column="2" Content="{DynamicResource Ds5_ResetTriggers}" Style="{StaticResource SecondaryButton}" Height="33" Click="ResetTriggersBtn_Click"/>
-                            </Grid>
-                        </StackPanel>
-                    </Border>
-
-                    <!-- RIGHT COLUMN: LEDS + HAPTIC RUMBLE MODE -->
-                    <StackPanel Grid.Column="2">
-                        <Border Style="{StaticResource CardBorder}" Padding="15,12" Margin="0,0,0,10">
-                            <StackPanel>
-                                <Grid Margin="0,0,0,8">
-                                    <TextBlock Text="{DynamicResource Ds5_Leds}" FontSize="14" FontWeight="SemiBold"/>
-                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                        <Ellipse x:Name="PLed0" Width="6" Height="6" Fill="#334155" Margin="2,0"/>
-                                        <Ellipse x:Name="PLed1" Width="6" Height="6" Fill="#334155" Margin="2,0"/>
-                                        <Ellipse x:Name="PLed2" Width="6" Height="6" Fill="White" Margin="2,0"/>
-                                        <Ellipse x:Name="PLed3" Width="6" Height="6" Fill="#334155" Margin="2,0"/>
-                                        <Ellipse x:Name="PLed4" Width="6" Height="6" Fill="#334155" Margin="2,0"/>
-                                    </StackPanel>
+                            <TextBlock Text="{DynamicResource Ctrl_Touchpad}" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" Margin="0,0,0,10"/>
+    
+                            <Border Background="{StaticResource BgSurface}" CornerRadius="8" Padding="11,7" Margin="0,0,0,7">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{DynamicResource Ctrl_TouchMouse}" FontSize="12.5" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                    <CheckBox x:Name="TouchpadMouseToggle" Style="{StaticResource FluentToggle}" HorizontalAlignment="Right" Checked="TouchpadToggle_Changed" Unchecked="TouchpadToggle_Changed" Grid.Column="1" AutomationProperties.Name="{DynamicResource Ctrl_TouchMouse}"/>
                                 </Grid>
-
-                                <TextBlock Text="{DynamicResource Ds5_LedCount}" FontSize="12" Foreground="{StaticResource TextSecondary}" Margin="0,0,0,5"/>
-                                <WrapPanel Margin="0,0,0,4">
-                                    <RadioButton x:Name="PLedCnt0" GroupName="PLedCount" Tag="0" Content="{DynamicResource Ds5_Off}" Style="{StaticResource PillOptionRadio}" Checked="Ds5Led_Changed"/>
-                                    <RadioButton x:Name="PLedCnt1" GroupName="PLedCount" Tag="1" Content="1" Style="{StaticResource PillOptionRadio}" Checked="Ds5Led_Changed"/>
-                                    <RadioButton x:Name="PLedCnt2" GroupName="PLedCount" Tag="2" Content="2" Style="{StaticResource PillOptionRadio}" Checked="Ds5Led_Changed"/>
-                                    <RadioButton x:Name="PLedCnt3" GroupName="PLedCount" Tag="3" Content="3" Style="{StaticResource PillOptionRadio}" Checked="Ds5Led_Changed"/>
-                                    <RadioButton x:Name="PLedCnt4" GroupName="PLedCount" Tag="4" Content="4" Style="{StaticResource PillOptionRadio}" Checked="Ds5Led_Changed"/>
-                                    <RadioButton x:Name="PLedCnt5" GroupName="PLedCount" Tag="5" Content="5" Style="{StaticResource PillOptionRadio}" Checked="Ds5Led_Changed"/>
-                                </WrapPanel>
-
-                                <TextBlock Text="{DynamicResource Ds5_LedBright}" FontSize="12" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,5"/>
-                                <WrapPanel Margin="0,0,0,4">
-                                    <RadioButton x:Name="LedBrightHigh" GroupName="PLedBright" Tag="High" Content="{DynamicResource Ds5_High}" Style="{StaticResource PillOptionRadio}" Checked="Ds5Led_Changed"/>
-                                    <RadioButton x:Name="LedBrightMed" GroupName="PLedBright" Tag="Medium" Content="{DynamicResource Ds5_Medium}" Style="{StaticResource PillOptionRadio}" Checked="Ds5Led_Changed"/>
-                                    <RadioButton x:Name="LedBrightLow" GroupName="PLedBright" Tag="Low" Content="{DynamicResource Ds5_Low}" Style="{StaticResource PillOptionRadio}" Checked="Ds5Led_Changed"/>
-                                </WrapPanel>
-
-                                <TextBlock Text="{DynamicResource Ds5_MuteLed}" FontSize="12" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,5"/>
-                                <WrapPanel>
-                                    <RadioButton x:Name="MuteLedAuto" GroupName="MuteLed" Tag="Auto" Content="{DynamicResource Ctrl_Auto}" Style="{StaticResource PillOptionRadio}" Checked="Ds5Led_Changed"/>
-                                    <RadioButton x:Name="MuteLedOff" GroupName="MuteLed" Tag="Off" Content="{DynamicResource Ds5_Off}" Style="{StaticResource PillOptionRadio}" Checked="Ds5Led_Changed"/>
-                                    <RadioButton x:Name="MuteLedSolid" GroupName="MuteLed" Tag="Solid" Content="{DynamicResource Ds5_Solid}" Style="{StaticResource PillOptionRadio}" Checked="Ds5Led_Changed"/>
-                                    <RadioButton x:Name="MuteLedPulse" GroupName="MuteLed" Tag="Pulse" Content="{DynamicResource Ds5_Pulse}" Style="{StaticResource PillOptionRadio}" Checked="Ds5Led_Changed"/>
-                                </WrapPanel>
-                            </StackPanel>
-                        </Border>
-
-                        <!-- DUALSENSE HAPTIC RUMBLE MODE -->
-                        <Border Style="{StaticResource CardBorder}" Padding="15,12">
-                            <StackPanel>
-                                <TextBlock Text="{DynamicResource Ds5_Haptic}" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,8"/>
-
-                                <RadioButton x:Name="Ds5RumbleAccurate" GroupName="Ds5RumbleMode" Style="{StaticResource ModeCardRadio}" Margin="0,0,0,7" Checked="Ds5RumbleMode_Changed">
-                                    <StackPanel>
-                                        <TextBlock Text="{DynamicResource Ds5_AccurateTitle}" FontSize="13" FontWeight="SemiBold"/>
-                                        <TextBlock Text="{DynamicResource Ds5_AccurateSub}" FontSize="11.5" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,0"/>
-                                    </StackPanel>
-                                </RadioButton>
-
-                                <RadioButton x:Name="Ds5RumbleLegacy" GroupName="Ds5RumbleMode" Style="{StaticResource ModeCardRadio}" Checked="Ds5RumbleMode_Changed">
-                                    <StackPanel>
-                                        <TextBlock Text="{DynamicResource Ds5_LegacyTitle}" FontSize="13" FontWeight="SemiBold"/>
-                                        <TextBlock Text="{DynamicResource Ds5_LegacySub}" FontSize="11.5" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,0"/>
-                                    </StackPanel>
-                                </RadioButton>
-                            </StackPanel>
-                        </Border>
-                    </StackPanel>
-                </Grid>
-            </StackPanel>
-        </Grid>
-
-        <!-- PAGE 4: ANALOG & LIVE TEST -->
-        <Grid x:Name="PageTest" Grid.Row="3" Visibility="Collapsed">
-            <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="10"/>
-                    <RowDefinition Height="Auto"/>
-                </Grid.RowDefinitions>
-
-                <!-- TOP ROW: LEFT & RIGHT STICKS -->
-                <Grid Grid.Row="0">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="12"/>
-                        <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
-
-                    <!-- LEFT STICK & DEADZONE -->
-                    <Border Grid.Column="0" Style="{StaticResource CardBorder}" Padding="15,12">
-                        <StackPanel>
-                            <Grid Margin="0,0,0,8">
-                                <TextBlock Text="{DynamicResource Test_LeftStick}" FontSize="14" FontWeight="SemiBold"/>
-                                <TextBlock x:Name="LeftStickCoords" Text="X: 0.00  Y: 0.00" FontSize="12" Foreground="{StaticResource TextSecondary}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                            </Grid>
-
-                            <Canvas x:Name="LeftStickCanvas" Width="136" Height="136" HorizontalAlignment="Center" Margin="0,0,0,10">
-                                <Ellipse Width="136" Height="136" Fill="#0F131C" Stroke="#2A3247" StrokeThickness="1.5"/>
-                                <Line X1="68" Y1="6" X2="68" Y2="130" Stroke="#1E2536" StrokeThickness="1"/>
-                                <Line X1="6" Y1="68" X2="130" Y2="68" Stroke="#1E2536" StrokeThickness="1"/>
-                                <Ellipse x:Name="LeftDeadzoneCircle" Width="20" Height="20" Fill="#224F8CFF" Stroke="#664F8CFF" StrokeThickness="1" Canvas.Left="58" Canvas.Top="58"/>
-                                <Ellipse x:Name="LeftRawDot" Width="8" Height="8" Fill="#64748B" Canvas.Left="64" Canvas.Top="64"/>
-                                <Ellipse x:Name="LeftOutDot" Width="14" Height="14" Fill="{StaticResource AccentBrush}" Stroke="White" StrokeThickness="1.5" Canvas.Left="61" Canvas.Top="61"/>
-                            </Canvas>
-
+                            </Border>
+    
+                            <Border Background="{StaticResource BgSurface}" CornerRadius="8" Padding="11,7" Margin="0,0,0,10">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{DynamicResource Ctrl_TouchTap}" FontSize="12.5" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                    <CheckBox x:Name="TouchpadTapToggle" Style="{StaticResource FluentToggle}" HorizontalAlignment="Right" Checked="TouchpadToggle_Changed" Unchecked="TouchpadToggle_Changed" Grid.Column="1" AutomationProperties.Name="{DynamicResource Ctrl_TouchTap}"/>
+                                </Grid>
+                            </Border>
+    
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto"/>
                                     <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="38"/>
+                                    <ColumnDefinition Width="42"/>
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Text="{DynamicResource Test_Deadzone}" FontSize="12" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                                <Slider x:Name="LeftDzSlider" Grid.Column="1" Minimum="0" Maximum="40" Style="{StaticResource FluentSlider}" ValueChanged="DeadzoneSlider_Changed"/>
-                                <TextBlock x:Name="LeftDzText" Grid.Column="2" Text="%8" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                <TextBlock Text="{DynamicResource Ctrl_Sensitivity}" FontSize="12.5" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                <Slider x:Name="TouchpadSensSlider" Grid.Column="1" Minimum="0.5" Maximum="3.0" SmallChange="0.1" LargeChange="0.5" Style="{StaticResource FluentSlider}" ValueChanged="TouchpadSens_Changed" AutomationProperties.Name="{DynamicResource Ctrl_Sensitivity}"/>
+                                <TextBlock x:Name="TouchpadSensText" Grid.Column="2" Text="1.5x" FontSize="12" Foreground="{StaticResource TextSecondary}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                             </Grid>
-                        </StackPanel>
-                    </Border>
-
-                    <!-- RIGHT STICK & DEADZONE -->
-                    <Border Grid.Column="2" Style="{StaticResource CardBorder}" Padding="15,12">
-                        <StackPanel>
-                            <Grid Margin="0,0,0,8">
-                                <TextBlock Text="{DynamicResource Test_RightStick}" FontSize="14" FontWeight="SemiBold"/>
-                                <TextBlock x:Name="RightStickCoords" Text="X: 0.00  Y: 0.00" FontSize="12" Foreground="{StaticResource TextSecondary}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                            </Grid>
-
-                            <Canvas x:Name="RightStickCanvas" Width="136" Height="136" HorizontalAlignment="Center" Margin="0,0,0,10">
-                                <Ellipse Width="136" Height="136" Fill="#0F131C" Stroke="#2A3247" StrokeThickness="1.5"/>
-                                <Line X1="68" Y1="6" X2="68" Y2="130" Stroke="#1E2536" StrokeThickness="1"/>
-                                <Line X1="6" Y1="68" X2="130" Y2="68" Stroke="#1E2536" StrokeThickness="1"/>
-                                <Ellipse x:Name="RightDeadzoneCircle" Width="20" Height="20" Fill="#224F8CFF" Stroke="#664F8CFF" StrokeThickness="1" Canvas.Left="58" Canvas.Top="58"/>
-                                <Ellipse x:Name="RightRawDot" Width="8" Height="8" Fill="#64748B" Canvas.Left="64" Canvas.Top="64"/>
-                                <Ellipse x:Name="RightOutDot" Width="14" Height="14" Fill="{StaticResource AccentBrush}" Stroke="White" StrokeThickness="1.5" Canvas.Left="61" Canvas.Top="61"/>
-                            </Canvas>
-
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto"/>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="38"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="{DynamicResource Test_Deadzone}" FontSize="12" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                                <Slider x:Name="RightDzSlider" Grid.Column="1" Minimum="0" Maximum="40" Style="{StaticResource FluentSlider}" ValueChanged="DeadzoneSlider_Changed"/>
-                                <TextBlock x:Name="RightDzText" Grid.Column="2" Text="%8" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                            </Grid>
-                        </StackPanel>
-                    </Border>
-                </Grid>
-
-                <!-- BOTTOM ROW: TRIGGERS & BUTTONS (LEFT) + VIBRATION TEST (RIGHT) -->
-                <Grid Grid.Row="2">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="1.65*"/>
-                        <ColumnDefinition Width="12"/>
-                        <ColumnDefinition Width="1*"/>
-                    </Grid.ColumnDefinitions>
-
-                    <!-- TRIGGERS & BUTTONS LIVE TEST -->
-                    <Border Grid.Column="0" Style="{StaticResource CardBorder}" Padding="15,12">
-                        <StackPanel>
-                            <TextBlock Text="{DynamicResource Test_TriggersButtons}" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,10"/>
-
-                            <Grid Margin="0,0,0,10">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="26"/>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="32"/>
-                                    <ColumnDefinition Width="14"/>
-                                    <ColumnDefinition Width="26"/>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="32"/>
-                                </Grid.ColumnDefinitions>
-
-                                <TextBlock Grid.Column="0" Text="L2" FontWeight="SemiBold" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center"/>
-                                <Border Grid.Column="1" Height="10" CornerRadius="5" Background="{StaticResource BgSurface}" ClipToBounds="True">
-                                    <Border x:Name="L2Bar" Background="{StaticResource AccentBrush}" CornerRadius="5" HorizontalAlignment="Left" Width="0"/>
-                                </Border>
-                                <TextBlock x:Name="L2Text" Grid.Column="2" Text="0" FontSize="12" Foreground="{StaticResource TextSecondary}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-
-                                <TextBlock Grid.Column="4" Text="R2" FontWeight="SemiBold" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center"/>
-                                <Border Grid.Column="5" Height="10" CornerRadius="5" Background="{StaticResource BgSurface}" ClipToBounds="True">
-                                    <Border x:Name="R2Bar" Background="{StaticResource AccentBrush}" CornerRadius="5" HorizontalAlignment="Left" Width="0"/>
-                                </Border>
-                                <TextBlock x:Name="R2Text" Grid.Column="6" Text="0" FontSize="12" Foreground="{StaticResource TextSecondary}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                            </Grid>
-
-                            <WrapPanel>
-                                <Border x:Name="ChipCross" Style="{StaticResource TestChip}"><TextBlock Text="✕" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-                                <Border x:Name="ChipCircle" Style="{StaticResource TestChip}"><TextBlock Text="○" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-                                <Border x:Name="ChipSquare" Style="{StaticResource TestChip}"><TextBlock Text="□" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-                                <Border x:Name="ChipTriangle" Style="{StaticResource TestChip}"><TextBlock Text="△" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-                                <Border x:Name="ChipUp" Style="{StaticResource TestChip}"><TextBlock Text="↑" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-                                <Border x:Name="ChipDown" Style="{StaticResource TestChip}"><TextBlock Text="↓" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-                                <Border x:Name="ChipLeft" Style="{StaticResource TestChip}"><TextBlock Text="←" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-                                <Border x:Name="ChipRight" Style="{StaticResource TestChip}"><TextBlock Text="→" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-                                <Border x:Name="ChipL1" Style="{StaticResource TestChip}"><TextBlock Text="L1" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-                                <Border x:Name="ChipR1" Style="{StaticResource TestChip}"><TextBlock Text="R1" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-                                <Border x:Name="ChipL3" Style="{StaticResource TestChip}"><TextBlock Text="L3" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-                                <Border x:Name="ChipR3" Style="{StaticResource TestChip}"><TextBlock Text="R3" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-                                <Border x:Name="ChipShare" Style="{StaticResource TestChip}"><TextBlock x:Name="ChipShareText" Text="Share" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-                                <Border x:Name="ChipOptions" Style="{StaticResource TestChip}"><TextBlock Text="Options" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-                                <Border x:Name="ChipPS" Style="{StaticResource TestChip}"><TextBlock Text="PS" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-                                <Border x:Name="ChipTouch" Style="{StaticResource TestChip}"><TextBlock Text="Touchpad" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-                                <Border x:Name="ChipMute" Style="{StaticResource TestChip}" Visibility="Collapsed"><TextBlock Text="Mute" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-                            </WrapPanel>
-                        </StackPanel>
-                    </Border>
-
-                    <!-- VIBRATION TEST (SIDE-BY-SIDE, NO PERCENTAGE) -->
-                    <Border Grid.Column="2" Style="{StaticResource CardBorder}" Padding="15,12">
-                        <StackPanel>
-                            <TextBlock Text="{DynamicResource Test_RumbleTitle}" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" Margin="0,0,0,10"/>
-
-                            <TextBlock Text="{DynamicResource Test_RumbleStrength}" FontSize="12" Foreground="{StaticResource TextSecondary}" Margin="0,0,0,4"/>
-                            <Slider x:Name="RumbleSlider" Minimum="0" Maximum="100" Style="{StaticResource FluentSlider}" Margin="0,0,0,12" ValueChanged="RumbleSlider_Changed"/>
-
-                            <Button x:Name="TestLightRumbleBtn" Content="{DynamicResource Test_LightRumble}" Style="{StaticResource SecondaryButton}" Height="34" Margin="0,0,0,8" IsEnabled="False" Click="TestLightRumble_Click"/>
-                            <Button x:Name="TestHeavyRumbleBtn" Content="{DynamicResource Test_HeavyRumble}" Style="{StaticResource SecondaryButton}" Height="34" IsEnabled="False" Click="TestHeavyRumble_Click"/>
                         </StackPanel>
                     </Border>
                 </Grid>
             </Grid>
-        </Grid>
+        </ScrollViewer>
 
-        <!-- PAGE 5: AYARLAR -->
-        <Grid x:Name="PageSettings" Grid.Row="3" Visibility="Collapsed">
-            <StackPanel>
-                <!-- App Behavior -->
-                <Border Style="{StaticResource CardBorder}" Padding="14,10" Margin="0,0,0,8">
-                    <StackPanel>
-                        <TextBlock Text="{DynamicResource Set_AppBehavior}" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,7"/>
-
-                        <Border Background="{StaticResource BgSurface}" CornerRadius="8" Padding="11,7" Margin="0,0,0,5">
-                            <Grid>
-                                <StackPanel>
-                                    <TextBlock Text="{DynamicResource Set_MinToTray}" FontSize="12.5" FontWeight="Medium"/>
-                                    <TextBlock Text="{DynamicResource Set_MinToTraySub}" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,1,0,0"/>
-                                </StackPanel>
-                                <CheckBox x:Name="MinimizeToTrayToggle" Style="{StaticResource FluentToggle}" HorizontalAlignment="Right" Checked="AppSettingToggle_Changed" Unchecked="AppSettingToggle_Changed"/>
-                            </Grid>
-                        </Border>
-
-                        <Border Background="{StaticResource BgSurface}" CornerRadius="8" Padding="11,7" Margin="0,0,0,5">
-                            <Grid>
-                                <StackPanel>
-                                    <TextBlock Text="{DynamicResource Set_StartMin}" FontSize="12.5" FontWeight="Medium"/>
-                                    <TextBlock Text="{DynamicResource Set_StartMinSub}" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,1,0,0"/>
-                                </StackPanel>
-                                <CheckBox x:Name="StartMinimizedToggle" Style="{StaticResource FluentToggle}" HorizontalAlignment="Right" Checked="AppSettingToggle_Changed" Unchecked="AppSettingToggle_Changed"/>
-                            </Grid>
-                        </Border>
-
-                        <Border Background="{StaticResource BgSurface}" CornerRadius="8" Padding="11,7">
-                            <Grid>
-                                <StackPanel>
-                                    <TextBlock Text="{DynamicResource Set_AutoStart}" FontSize="12.5" FontWeight="Medium"/>
-                                    <TextBlock Text="{DynamicResource Set_AutoStartSub}" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,1,0,0"/>
-                                </StackPanel>
-                                <CheckBox x:Name="RunAtStartupToggle" Style="{StaticResource FluentToggle}" HorizontalAlignment="Right" Checked="StartupToggle_Changed" Unchecked="StartupToggle_Changed"/>
-                            </Grid>
-                        </Border>
-                    </StackPanel>
-                </Border>
-
-                <!-- Audio Quick Switch & Automation -->
-                <Border Style="{StaticResource CardBorder}" Padding="14,10" Margin="0,0,0,8">
-                    <StackPanel>
-                        <Grid Margin="0,0,0,7">
-                            <TextBlock Text="{DynamicResource Set_AudioQuick}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                            <Border x:Name="SettingsAudioLockPill" Background="#22F59E0B" CornerRadius="6" Padding="9,3" HorizontalAlignment="Right" VerticalAlignment="Center" Visibility="Collapsed">
-                                <TextBlock x:Name="SettingsAudioLockPillText" Text="{DynamicResource Audio_LockBadge}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource WarningBrush}"/>
+        <!-- PAGE 2: SES & MIKROFON -->
+        <ScrollViewer x:Name="PageAudio" Grid.Row="3" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False" PanningMode="VerticalOnly">
+            <Grid MinHeight="{Binding ViewportHeight, RelativeSource={RelativeSource AncestorType=ScrollViewer}}">
+                <StackPanel>
+                    <!-- Audio Driver / Hardware Requirement Gate Card -->
+                    <Border x:Name="AudioDriverLockCard" Style="{StaticResource CardBorder}" Margin="0,0,0,10" Visibility="Collapsed">
+                        <StackPanel MaxWidth="560" HorizontalAlignment="Center" Margin="12,18">
+                            <Border Background="#22F59E0B" BorderBrush="{StaticResource WarningBrush}" BorderThickness="1" CornerRadius="8" Padding="10,4" HorizontalAlignment="Center" Margin="0,0,0,12">
+                                <TextBlock x:Name="AudioDriverLockBadgeText" Text="{DynamicResource Audio_LockBadge}" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource WarningBrush}"/>
                             </Border>
-                        </Grid>
-
-                        <StackPanel x:Name="SettingsAudioControls">
-                        <Grid Margin="0,0,0,7">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="1.35*"/>
-                                <ColumnDefinition Width="8"/>
-                                <ColumnDefinition Width="1.15*"/>
-                                <ColumnDefinition Width="8"/>
-                                <ColumnDefinition Width="0.8*"/>
-                                <ColumnDefinition Width="8"/>
-                                <ColumnDefinition Width="1*"/>
-                            </Grid.ColumnDefinitions>
-                            <Button x:Name="SwitchBothAudioBtn" Grid.Column="0" Content="{DynamicResource Set_SwitchBoth}" Style="{StaticResource PrimaryButton}" Height="32" Click="SwitchBothAudioBtn_Click"/>
-                            <Button x:Name="RestorePcAudioBtn" Grid.Column="2" Content="{DynamicResource Set_RestorePc}" Style="{StaticResource SecondaryButton}" Height="32" IsEnabled="False" Click="RestorePcAudioBtn_Click"/>
-                            <Button Grid.Column="4" Content="{DynamicResource Set_Refresh}" Style="{StaticResource SecondaryButton}" Height="32" Click="RefreshAudioBtn_Click"/>
-                            <Button Grid.Column="6" Content="{DynamicResource Set_WinSound}" Style="{StaticResource SecondaryButton}" Height="32" Click="OpenWinSoundBtn_Click"/>
-                        </Grid>
-
+                            <TextBlock x:Name="AudioDriverLockTitleText" Text="{DynamicResource Audio_LockTitle}" FontSize="17.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" TextAlignment="Center" Margin="0,0,0,8"/>
+                            <TextBlock x:Name="AudioDriverLockDescText" Text="{DynamicResource Audio_LockDesc}" FontSize="12.5" Foreground="{StaticResource TextSecondary}" TextAlignment="Center" TextWrapping="Wrap" Margin="0,0,0,14"/>
+                            <Border Background="{StaticResource BgSurface}" CornerRadius="8" Padding="14,9" Margin="0,0,0,14">
+                                <TextBlock x:Name="AudioLockStatusText" Text="{DynamicResource Audio_LockReady}" FontSize="12" Foreground="{StaticResource TextSecondary}" TextAlignment="Center" TextWrapping="Wrap"/>
+                            </Border>
+                            <StackPanel x:Name="AudioLockButtonsPanel" Orientation="Horizontal" HorizontalAlignment="Center">
+                                <Button x:Name="AudioLockInstallBtn" Content="{DynamicResource Audio_InstallBtn}" Style="{StaticResource PrimaryButton}" MinWidth="172" Click="InstallVbCableBtn_Click"/>
+                                <Button x:Name="AudioLockRefreshBtn" Content="{DynamicResource Audio_CheckBtn}" Style="{StaticResource SecondaryButton}" Margin="10,0,0,0" MinWidth="148" Click="RefreshAudioBtn_Click"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+    
+                    <!-- Audio Features Content (hidden & disabled until driver/hardware supports audio) -->
+                    <StackPanel x:Name="AudioControlsPanel">
+                    <!-- Audio Live Status Banner -->
+                    <Border x:Name="AudioBanner" Background="#184F8CFF" BorderBrush="#384F8CFF" BorderThickness="1" CornerRadius="10" Padding="13,8" Margin="0,0,0,10">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="8"/>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="8"/>
-                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-
-                            <Border Grid.Column="0" Background="{StaticResource BgSurface}" CornerRadius="8" Padding="10,6">
-                                <Grid>
-                                    <TextBlock Text="{DynamicResource Set_AutoUsb}" FontSize="12" TextWrapping="Wrap" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                                    <CheckBox x:Name="AutoSwitchConnectToggle" Style="{StaticResource FluentToggle}" HorizontalAlignment="Right" Checked="AudioAutoToggle_Changed" Unchecked="AudioAutoToggle_Changed"/>
-                                </Grid>
-                            </Border>
-
-                            <Border Grid.Column="2" Background="{StaticResource BgSurface}" CornerRadius="8" Padding="10,6">
-                                <Grid>
-                                    <TextBlock Text="{DynamicResource Set_AutoJack}" FontSize="12" TextWrapping="Wrap" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                                    <CheckBox x:Name="AutoSwitchJackToggle" Style="{StaticResource FluentToggle}" HorizontalAlignment="Right" Checked="AudioAutoToggle_Changed" Unchecked="AudioAutoToggle_Changed"/>
-                                </Grid>
-                            </Border>
-
-                            <Border Grid.Column="4" Background="{StaticResource BgSurface}" CornerRadius="8" Padding="10,6">
-                                <Grid>
-                                    <TextBlock Text="{DynamicResource Set_AutoRestore}" FontSize="12" TextWrapping="Wrap" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                                    <CheckBox x:Name="AutoRestoreAudioToggle" Style="{StaticResource FluentToggle}" HorizontalAlignment="Right" Checked="AudioAutoToggle_Changed" Unchecked="AudioAutoToggle_Changed"/>
-                                </Grid>
-                            </Border>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Ellipse x:Name="AudioBannerDot" Width="8" Height="8" Fill="{StaticResource AccentBrush}" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="AudioBannerText" Text="{DynamicResource Audio_BannerIdle}" FontSize="12" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <Button x:Name="EnableAudioEndpointsBtn" Grid.Column="1" Content="{DynamicResource Audio_EnableBtn}" Style="{StaticResource CompactPrimaryButton}" Margin="12,0,0,0" Visibility="Collapsed" Click="EnableAudioEndpointsBtn_Click"/>
                         </Grid>
-                        </StackPanel>
+                    </Border>
+    
+                    <!-- Main 2-Column Audio Cards -->
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+    
+                        <!-- LEFT CARD: 3.5MM AUX & SPEAKER OUTPUT -->
+                        <Border Grid.Column="0" Style="{StaticResource CardBorder}" Padding="15,12">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock Text="{DynamicResource Audio_OutTitle}" FontSize="14" FontWeight="SemiBold"/>
+                                        <TextBlock x:Name="AuxEndpointNameText" Text="{DynamicResource Audio_Waiting}" FontSize="11.5" Foreground="{StaticResource TextMuted}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                                    </StackPanel>
+                                    <Border x:Name="AuxJackBadge" Background="#2064748B" CornerRadius="8" Padding="9,3" HorizontalAlignment="Right" VerticalAlignment="Top" Grid.Column="1">
+                                        <TextBlock x:Name="AuxJackBadgeText" Text="{DynamicResource Audio_AuxNone}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextSecondary}"/>
+                                    </Border>
+                                </Grid>
+    
+                                <!-- Quick Playback Actions -->
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="8"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Button x:Name="SetAuxDefaultBtn" Grid.Column="0" Content="{DynamicResource Audio_SetOutDef}" Style="{StaticResource PrimaryButton}" Height="33" Click="SetAuxDefaultBtn_Click"/>
+                                    <Button x:Name="TestAuxBtn" Grid.Column="2" Content="{DynamicResource Audio_TestSound}" Style="{StaticResource SecondaryButton}" Height="33" MinWidth="92" Click="TestAuxBtn_Click"/>
+                                </Grid>
+    
+                                <!-- Headphone (AUX) Volume -->
+                                <Grid Margin="0,0,0,2">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{DynamicResource Audio_AuxVol}" FontSize="12" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap"/>
+                                    <TextBlock x:Name="AuxVolText" Text="%85" FontSize="12" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Right" Grid.Column="1"/>
+                                </Grid>
+                                <Slider x:Name="AuxVolSlider" Minimum="0" Maximum="100" Style="{StaticResource FluentSlider}" Margin="0,0,0,8" ValueChanged="AudioVolumeSlider_Changed" AutomationProperties.Name="{DynamicResource Audio_AuxVol}"/>
+    
+                                <!-- Internal Controller Speaker Volume -->
+                                <Grid Margin="0,0,0,2">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{DynamicResource Audio_SpkVol}" FontSize="12" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap"/>
+                                    <TextBlock x:Name="SpeakerVolText" Text="%60" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextSecondary}" HorizontalAlignment="Right" Grid.Column="1"/>
+                                </Grid>
+                                <Slider x:Name="SpeakerVolSlider" Minimum="0" Maximum="100" Style="{StaticResource FluentSlider}" Margin="0,0,0,8" ValueChanged="AudioVolumeSlider_Changed" AutomationProperties.Name="{DynamicResource Audio_SpkVol}"/>
+    
+                                <!-- Output Path Selector -->
+                                <TextBlock Text="{DynamicResource Audio_Routing}" FontSize="12" Foreground="{StaticResource TextSecondary}" Margin="0,0,0,5"/>
+                                <WrapPanel Margin="0,0,0,4">
+                                    <RadioButton x:Name="OutPathAuto" GroupName="AudioOutPath" Tag="Auto" Content="{DynamicResource Ctrl_Auto}" Style="{StaticResource PillOptionRadio}" Checked="AudioRouting_Changed"/>
+                                    <RadioButton x:Name="OutPathHeadphones" GroupName="AudioOutPath" Tag="Headphones" Content="3.5mm AUX" Style="{StaticResource PillOptionRadio}" Checked="AudioRouting_Changed"/>
+                                    <RadioButton x:Name="OutPathSpeaker" GroupName="AudioOutPath" Tag="InternalSpeaker" Content="{DynamicResource Audio_Speaker}" Style="{StaticResource PillOptionRadio}" Checked="AudioRouting_Changed"/>
+                                </WrapPanel>
+    
+                                <!-- DS4 Bluetooth Wireless Audio Toggle -->
+                                <Border x:Name="BtAudioToggleBar" Background="{StaticResource BgSurface}" CornerRadius="8" Padding="11,8" Margin="0,0,0,7">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Margin="0,0,12,0">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="{DynamicResource Audio_BtWireless}" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                                <Border x:Name="BtAudioStatePill" Background="#2064748B" CornerRadius="6" Padding="7,2" Margin="8,0,0,0" VerticalAlignment="Center">
+                                                    <TextBlock x:Name="BtAudioStateText" Text="{DynamicResource Audio_Ready}" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource TextSecondary}"/>
+                                                </Border>
+                                            </StackPanel>
+                                            <TextBlock x:Name="BtAudioSubText" Text="{DynamicResource Audio_BtSubDefault}" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                                        </StackPanel>
+                                        <CheckBox x:Name="Ds4BtAudioToggle" Style="{StaticResource FluentToggle}" HorizontalAlignment="Right" Checked="Ds4BtAudioToggle_Changed" Unchecked="Ds4BtAudioToggle_Changed" Grid.Column="1" AutomationProperties.Name="{DynamicResource Audio_BtWireless}"/>
+                                    </Grid>
+                                </Border>
+    
+                                <!-- Windows Virtual Output Device (VB-CABLE) -->
+                                <Border x:Name="VirtualCableBar" Background="{StaticResource BgSurface}" CornerRadius="8" Padding="11,8">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" Margin="0,0,10,0" VerticalAlignment="Center">
+                                            <TextBlock x:Name="VirtualCableTitleText" Text="{DynamicResource Audio_WinOutDev}" FontSize="12" FontWeight="SemiBold"/>
+                                            <TextBlock x:Name="VirtualCableSubText" Text="{DynamicResource Audio_WinOutSub}" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                                        </StackPanel>
+                                        <Button x:Name="InstallVbCableBtn" Grid.Column="1" Content="{DynamicResource Audio_OneClickInstall}" Style="{StaticResource CompactPrimaryButton}" VerticalAlignment="Center" Click="InstallVbCableBtn_Click"/>
+                                    </Grid>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+    
+                        <!-- RIGHT CARD: CONTROLLER MICROPHONE -->
+                        <Border Grid.Column="2" Style="{StaticResource CardBorder}" Padding="15,12">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock Text="{DynamicResource Audio_MicTitle}" FontSize="14" FontWeight="SemiBold"/>
+                                        <TextBlock x:Name="MicEndpointNameText" Text="{DynamicResource Audio_Waiting}" FontSize="11.5" Foreground="{StaticResource TextMuted}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                                    </StackPanel>
+                                    <Border x:Name="MicStatusBadge" Background="#2064748B" CornerRadius="8" Padding="9,3" HorizontalAlignment="Right" VerticalAlignment="Top" Grid.Column="1">
+                                        <TextBlock x:Name="MicStatusBadgeText" Text="{DynamicResource Audio_Waiting}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextSecondary}"/>
+                                    </Border>
+                                </Grid>
+    
+                                <!-- Quick Mic Actions -->
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="8"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Button x:Name="SetMicDefaultBtn" Grid.Column="0" Content="{DynamicResource Audio_SetMicDef}" Style="{StaticResource PrimaryButton}" Height="33" Click="SetMicDefaultBtn_Click"/>
+                                    <Button x:Name="ToggleMicMuteBtn" Grid.Column="2" Content="{DynamicResource Audio_Mute}" Style="{StaticResource SecondaryButton}" Height="33" MinWidth="92" Click="ToggleMicMuteBtn_Click"/>
+                                </Grid>
+    
+                                <!-- Live Mic VU Level Meter + Sidetone -->
+                                <Border Background="{StaticResource BgSurface}" CornerRadius="8" Padding="11,8" Margin="0,0,0,10">
+                                    <StackPanel>
+                                        <Grid Margin="0,0,0,6">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="{DynamicResource Audio_MicLevel}" FontSize="12" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Grid.Column="1">
+                                                <TextBlock Text="{DynamicResource Audio_ListenBack}" FontSize="11.5" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                                <CheckBox x:Name="MicListenBackToggle" Style="{StaticResource FluentToggle}" Checked="MicListenBackToggle_Changed" Unchecked="MicListenBackToggle_Changed" AutomationProperties.Name="{DynamicResource Audio_ListenBack}"/>
+                                            </StackPanel>
+                                        </Grid>
+                                        <Border x:Name="MicMeterTrack" Height="8" CornerRadius="4" Background="#0F131C" ClipToBounds="True">
+                                            <Border x:Name="MicMeterFill" Background="{StaticResource SuccessBrush}" CornerRadius="4" HorizontalAlignment="Left" Width="0"/>
+                                        </Border>
+                                    </StackPanel>
+                                </Border>
+    
+                                <!-- Mic Gain / Volume -->
+                                <Grid Margin="0,0,0,2">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{DynamicResource Audio_MicGain}" FontSize="12" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap"/>
+                                    <TextBlock x:Name="MicVolText" Text="%85" FontSize="12" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Right" Grid.Column="1"/>
+                                </Grid>
+                                <Slider x:Name="MicVolSlider" Minimum="0" Maximum="100" Style="{StaticResource FluentSlider}" Margin="0,0,0,8" ValueChanged="AudioVolumeSlider_Changed" AutomationProperties.Name="{DynamicResource Audio_MicGain}"/>
+    
+                                <!-- Mic Source Selector (DualSense has Built-in + AUX; DS4 only has 3.5mm AUX mic) -->
+                                <StackPanel x:Name="MicSourceSection">
+                                    <TextBlock Text="{DynamicResource Audio_MicSource}" FontSize="12" Foreground="{StaticResource TextSecondary}" Margin="0,0,0,5"/>
+                                    <WrapPanel Margin="0,0,0,4">
+                                        <RadioButton x:Name="MicSrcAuto" GroupName="AudioMicSrc" Tag="Auto" Content="{DynamicResource Ctrl_Auto}" Style="{StaticResource PillOptionRadio}" Checked="AudioRouting_Changed"/>
+                                        <RadioButton x:Name="MicSrcBuiltIn" GroupName="AudioMicSrc" Tag="BuiltInMic" Content="{DynamicResource Audio_BuiltIn}" Style="{StaticResource PillOptionRadio}" Checked="AudioRouting_Changed"/>
+                                        <RadioButton x:Name="MicSrcHeadset" GroupName="AudioMicSrc" Tag="HeadsetMic" Content="AUX Mic" Style="{StaticResource PillOptionRadio}" Checked="AudioRouting_Changed"/>
+                                    </WrapPanel>
+                                </StackPanel>
+    
+                                <!-- Echo & Noise Cancel (DualSense USB hardware DSP only) -->
+                                <Grid x:Name="MicDspRow" Margin="0,0,0,7">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="8"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Border Grid.Column="0" Background="{StaticResource BgSurface}" CornerRadius="8" Padding="10,7">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="{DynamicResource Audio_EchoCancel}" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                            <CheckBox x:Name="MicEchoCancelToggle" Style="{StaticResource FluentToggle}" HorizontalAlignment="Right" Checked="AudioDspToggle_Changed" Unchecked="AudioDspToggle_Changed" Grid.Column="1" AutomationProperties.Name="{DynamicResource Audio_EchoCancel}"/>
+                                        </Grid>
+                                    </Border>
+                                    <Border Grid.Column="2" Background="{StaticResource BgSurface}" CornerRadius="8" Padding="10,7">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="{DynamicResource Audio_NoiseCancel}" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                            <CheckBox x:Name="MicNoiseCancelToggle" Style="{StaticResource FluentToggle}" HorizontalAlignment="Right" Checked="AudioDspToggle_Changed" Unchecked="AudioDspToggle_Changed" Grid.Column="1" AutomationProperties.Name="{DynamicResource Audio_NoiseCancel}"/>
+                                        </Grid>
+                                    </Border>
+                                </Grid>
+    
+                                <!-- Bluetooth Mic Hardware Note (DS4 Bluetooth) -->
+                                <Border x:Name="BtMicNoteBar" Background="{StaticResource BgSurface}" CornerRadius="8" Padding="11,8">
+                                    <StackPanel>
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{DynamicResource Audio_BtMicTitle}" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                            <Border Background="#2064748B" CornerRadius="6" Padding="7,2" Margin="8,0,0,0" VerticalAlignment="Center">
+                                                <TextBlock Text="{DynamicResource Audio_BtMicBadge}" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource TextSecondary}"/>
+                                            </Border>
+                                        </StackPanel>
+                                        <TextBlock Text="{DynamicResource Audio_BtMicDesc}" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
                     </StackPanel>
-                </Border>
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
 
-                <!-- System & Device -->
-                <Border Style="{StaticResource CardBorder}" Padding="14,10">
-                    <StackPanel>
-                        <TextBlock Text="{DynamicResource Set_System}" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,7"/>
-
-                        <Grid Margin="0,0,0,8">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="140"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="24"/>
-                                <RowDefinition Height="24"/>
-                                <RowDefinition Height="24"/>
-                                <RowDefinition Height="30"/>
-                            </Grid.RowDefinitions>
-
-                            <TextBlock Grid.Row="0" Grid.Column="0" Text="{DynamicResource Set_VirtualDriver}" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center"/>
-                            <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                <TextBlock x:Name="DriverStatusText" Text="{DynamicResource Set_DriverReady}" FontWeight="SemiBold" Foreground="{StaticResource SuccessBrush}" VerticalAlignment="Center"/>
-                                <Button x:Name="InstallVigemBtn" Content="{DynamicResource Set_InstallVigem}" Style="{StaticResource CompactPrimaryButton}" Height="24" Margin="10,0,0,0" Visibility="Collapsed" Click="InstallVigemBtn_Click"/>
-                            </StackPanel>
-
-                            <TextBlock Grid.Row="1" Grid.Column="0" Text="{DynamicResource Set_ConnectedDev}" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center"/>
-                            <TextBlock x:Name="ConnectedDeviceInfo" Grid.Row="1" Grid.Column="1" Text="{DynamicResource Set_NoDevice}" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
-
-                            <TextBlock Grid.Row="2" Grid.Column="0" Text="{DynamicResource Set_InstallLoc}" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center"/>
-                            <TextBlock x:Name="InstallLocationInfo" Grid.Row="2" Grid.Column="1" Text="C:\DS Hub" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
-
-                            <TextBlock Grid.Row="3" Grid.Column="0" Text="{DynamicResource Set_Language}" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center"/>
-                            <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                <RadioButton x:Name="SetLangTr" GroupName="AppLang" Tag="tr" Content="Türkçe" Height="26" Margin="0,0,5,0" Style="{StaticResource PillOptionRadio}" Checked="AppLanguage_Checked"/>
-                                <RadioButton x:Name="SetLangEn" GroupName="AppLang" Tag="en" Content="English" Height="26" Margin="0,0,5,0" Style="{StaticResource PillOptionRadio}" Checked="AppLanguage_Checked"/>
-                                <RadioButton x:Name="SetLangDe" GroupName="AppLang" Tag="de" Content="Deutsch" Height="26" Margin="0,0,5,0" Style="{StaticResource PillOptionRadio}" Checked="AppLanguage_Checked"/>
-                                <RadioButton x:Name="SetLangEs" GroupName="AppLang" Tag="es" Content="Español" Height="26" Margin="0,0,5,0" Style="{StaticResource PillOptionRadio}" Checked="AppLanguage_Checked"/>
-                                <RadioButton x:Name="SetLangJa" GroupName="AppLang" Tag="ja" Content="日本語" Height="26" Margin="0" Style="{StaticResource PillOptionRadio}" Checked="AppLanguage_Checked"/>
-                            </StackPanel>
-                        </Grid>
-
+        <!-- PAGE 3: DUALSENSE (PS5) -->
+        <ScrollViewer x:Name="PageDualSense" Grid.Row="3" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False" PanningMode="VerticalOnly">
+            <Grid MinHeight="{Binding ViewportHeight, RelativeSource={RelativeSource AncestorType=ScrollViewer}}">
+                <StackPanel>
+                    <!-- DualSense Live Status Banner -->
+                    <Border x:Name="Ds5Banner" Background="#184F8CFF" BorderBrush="#384F8CFF" BorderThickness="1" CornerRadius="10" Padding="13,8" Margin="0,0,0,10">
                         <StackPanel Orientation="Horizontal">
-                            <Button x:Name="DisconnectBtBtn" Content="{DynamicResource Set_DisconnectBt}" ToolTip="{DynamicResource Set_DisconnectBtTip}" Style="{StaticResource SecondaryButton}" Height="32" MinWidth="124" Click="DisconnectBtBtn_Click" IsEnabled="False"/>
-                            <Button x:Name="InstallActionBtn" Content="{DynamicResource Set_DesktopShortcut}" Style="{StaticResource SecondaryButton}" Height="32" Margin="10,0,0,0" MinWidth="168" Click="InstallActionBtn_Click"/>
-                            <Button Content="{DynamicResource Set_FullExit}" Style="{StaticResource DangerSecondaryButton}" Height="32" Margin="10,0,0,0" MinWidth="108" Click="FullExitBtn_Click"/>
+                            <Ellipse x:Name="Ds5BannerDot" Width="8" Height="8" Fill="{StaticResource AccentBrush}" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="Ds5BannerText" Text="{DynamicResource Ds5_BannerDefault}" FontSize="12" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center"/>
                         </StackPanel>
-                    </StackPanel>
-                </Border>
-            </StackPanel>
-        </Grid>
+                    </Border>
+    
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1.1*"/>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="0.9*"/>
+                        </Grid.ColumnDefinitions>
+    
+                        <!-- ADAPTIVE TRIGGERS CARD -->
+                        <Border Grid.Column="0" Style="{StaticResource CardBorder}" Padding="15,12">
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource Ds5_Triggers}" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,10"/>
+    
+                                <!-- L2 Trigger -->
+                                <Border Background="#11151E" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="1" CornerRadius="10" Padding="12,10" Margin="0,0,0,10">
+                                    <StackPanel>
+                                        <Grid Margin="0,0,0,6">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="{DynamicResource Ds5_L2}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                            <TextBlock x:Name="L2StrengthText" Text="70%" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" Grid.Column="1"/>
+                                        </Grid>
+                                        <WrapPanel Margin="0,0,0,2">
+                                            <RadioButton x:Name="L2Off" GroupName="L2Mode" Tag="Off" Content="{DynamicResource Ds5_Off}" Style="{StaticResource PillOptionRadio}" Checked="Ds5TriggerMode_Changed"/>
+                                            <RadioButton x:Name="L2Resistance" GroupName="L2Mode" Tag="Resistance" Content="{DynamicResource Ds5_Resistance}" Style="{StaticResource PillOptionRadio}" Checked="Ds5TriggerMode_Changed"/>
+                                            <RadioButton x:Name="L2Weapon" GroupName="L2Mode" Tag="Weapon" Content="{DynamicResource Ds5_Weapon}" Style="{StaticResource PillOptionRadio}" Checked="Ds5TriggerMode_Changed"/>
+                                            <RadioButton x:Name="L2Vibration" GroupName="L2Mode" Tag="Vibration" Content="{DynamicResource Ds5_Vibration}" Style="{StaticResource PillOptionRadio}" Checked="Ds5TriggerMode_Changed"/>
+                                            <RadioButton x:Name="L2Bow" GroupName="L2Mode" Tag="Bow" Content="{DynamicResource Ds5_Bow}" Style="{StaticResource PillOptionRadio}" Checked="Ds5TriggerMode_Changed"/>
+                                        </WrapPanel>
+                                        <Slider x:Name="L2StrengthSlider" Minimum="10" Maximum="100" Style="{StaticResource FluentSlider}" ValueChanged="Ds5TriggerStrength_Changed" AutomationProperties.Name="{DynamicResource Ds5_L2}"/>
+                                    </StackPanel>
+                                </Border>
+    
+                                <!-- R2 Trigger -->
+                                <Border Background="#11151E" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="1" CornerRadius="10" Padding="12,10" Margin="0,0,0,10">
+                                    <StackPanel>
+                                        <Grid Margin="0,0,0,6">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="{DynamicResource Ds5_R2}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                            <TextBlock x:Name="R2StrengthText" Text="70%" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" Grid.Column="1"/>
+                                        </Grid>
+                                        <WrapPanel Margin="0,0,0,2">
+                                            <RadioButton x:Name="R2Off" GroupName="R2Mode" Tag="Off" Content="{DynamicResource Ds5_Off}" Style="{StaticResource PillOptionRadio}" Checked="Ds5TriggerMode_Changed"/>
+                                            <RadioButton x:Name="R2Resistance" GroupName="R2Mode" Tag="Resistance" Content="{DynamicResource Ds5_Resistance}" Style="{StaticResource PillOptionRadio}" Checked="Ds5TriggerMode_Changed"/>
+                                            <RadioButton x:Name="R2Weapon" GroupName="R2Mode" Tag="Weapon" Content="{DynamicResource Ds5_Weapon}" Style="{StaticResource PillOptionRadio}" Checked="Ds5TriggerMode_Changed"/>
+                                            <RadioButton x:Name="R2Vibration" GroupName="R2Mode" Tag="Vibration" Content="{DynamicResource Ds5_Vibration}" Style="{StaticResource PillOptionRadio}" Checked="Ds5TriggerMode_Changed"/>
+                                            <RadioButton x:Name="R2Bow" GroupName="R2Mode" Tag="Bow" Content="{DynamicResource Ds5_Bow}" Style="{StaticResource PillOptionRadio}" Checked="Ds5TriggerMode_Changed"/>
+                                        </WrapPanel>
+                                        <Slider x:Name="R2StrengthSlider" Minimum="10" Maximum="100" Style="{StaticResource FluentSlider}" ValueChanged="Ds5TriggerStrength_Changed" AutomationProperties.Name="{DynamicResource Ds5_R2}"/>
+                                    </StackPanel>
+                                </Border>
+    
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="10"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Button Grid.Column="0" Content="{DynamicResource Ds5_SyncL2R2}" Style="{StaticResource SecondaryButton}" Height="33" Click="SyncTriggersBtn_Click"/>
+                                    <Button Grid.Column="2" Content="{DynamicResource Ds5_ResetTriggers}" Style="{StaticResource SecondaryButton}" Height="33" Click="ResetTriggersBtn_Click"/>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+    
+                        <!-- RIGHT COLUMN: LEDS + HAPTIC RUMBLE MODE -->
+                        <StackPanel Grid.Column="2">
+                            <Border Style="{StaticResource CardBorder}" Padding="15,12" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <Grid Margin="0,0,0,8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{DynamicResource Ds5_Leds}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Grid.Column="1">
+                                            <Ellipse x:Name="PLed0" Width="6" Height="6" Fill="#334155" Margin="2,0"/>
+                                            <Ellipse x:Name="PLed1" Width="6" Height="6" Fill="#334155" Margin="2,0"/>
+                                            <Ellipse x:Name="PLed2" Width="6" Height="6" Fill="White" Margin="2,0"/>
+                                            <Ellipse x:Name="PLed3" Width="6" Height="6" Fill="#334155" Margin="2,0"/>
+                                            <Ellipse x:Name="PLed4" Width="6" Height="6" Fill="#334155" Margin="2,0"/>
+                                        </StackPanel>
+                                    </Grid>
+    
+                                    <TextBlock Text="{DynamicResource Ds5_LedCount}" FontSize="12" Foreground="{StaticResource TextSecondary}" Margin="0,0,0,5"/>
+                                    <WrapPanel Margin="0,0,0,4">
+                                        <RadioButton x:Name="PLedCnt0" GroupName="PLedCount" Tag="0" Content="{DynamicResource Ds5_Off}" Style="{StaticResource PillOptionRadio}" Checked="Ds5Led_Changed"/>
+                                        <RadioButton x:Name="PLedCnt1" GroupName="PLedCount" Tag="1" Content="1" Style="{StaticResource PillOptionRadio}" Checked="Ds5Led_Changed"/>
+                                        <RadioButton x:Name="PLedCnt2" GroupName="PLedCount" Tag="2" Content="2" Style="{StaticResource PillOptionRadio}" Checked="Ds5Led_Changed"/>
+                                        <RadioButton x:Name="PLedCnt3" GroupName="PLedCount" Tag="3" Content="3" Style="{StaticResource PillOptionRadio}" Checked="Ds5Led_Changed"/>
+                                        <RadioButton x:Name="PLedCnt4" GroupName="PLedCount" Tag="4" Content="4" Style="{StaticResource PillOptionRadio}" Checked="Ds5Led_Changed"/>
+                                        <RadioButton x:Name="PLedCnt5" GroupName="PLedCount" Tag="5" Content="5" Style="{StaticResource PillOptionRadio}" Checked="Ds5Led_Changed"/>
+                                    </WrapPanel>
+    
+                                    <TextBlock Text="{DynamicResource Ds5_LedBright}" FontSize="12" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,5"/>
+                                    <WrapPanel Margin="0,0,0,4">
+                                        <RadioButton x:Name="LedBrightHigh" GroupName="PLedBright" Tag="High" Content="{DynamicResource Ds5_High}" Style="{StaticResource PillOptionRadio}" Checked="Ds5Led_Changed"/>
+                                        <RadioButton x:Name="LedBrightMed" GroupName="PLedBright" Tag="Medium" Content="{DynamicResource Ds5_Medium}" Style="{StaticResource PillOptionRadio}" Checked="Ds5Led_Changed"/>
+                                        <RadioButton x:Name="LedBrightLow" GroupName="PLedBright" Tag="Low" Content="{DynamicResource Ds5_Low}" Style="{StaticResource PillOptionRadio}" Checked="Ds5Led_Changed"/>
+                                    </WrapPanel>
+    
+                                    <TextBlock Text="{DynamicResource Ds5_MuteLed}" FontSize="12" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,5"/>
+                                    <WrapPanel>
+                                        <RadioButton x:Name="MuteLedAuto" GroupName="MuteLed" Tag="Auto" Content="{DynamicResource Ctrl_Auto}" Style="{StaticResource PillOptionRadio}" Checked="Ds5Led_Changed"/>
+                                        <RadioButton x:Name="MuteLedOff" GroupName="MuteLed" Tag="Off" Content="{DynamicResource Ds5_Off}" Style="{StaticResource PillOptionRadio}" Checked="Ds5Led_Changed"/>
+                                        <RadioButton x:Name="MuteLedSolid" GroupName="MuteLed" Tag="Solid" Content="{DynamicResource Ds5_Solid}" Style="{StaticResource PillOptionRadio}" Checked="Ds5Led_Changed"/>
+                                        <RadioButton x:Name="MuteLedPulse" GroupName="MuteLed" Tag="Pulse" Content="{DynamicResource Ds5_Pulse}" Style="{StaticResource PillOptionRadio}" Checked="Ds5Led_Changed"/>
+                                    </WrapPanel>
+                                </StackPanel>
+                            </Border>
+    
+                            <!-- DUALSENSE HAPTIC RUMBLE MODE -->
+                            <Border Style="{StaticResource CardBorder}" Padding="15,12">
+                                <StackPanel>
+                                    <TextBlock Text="{DynamicResource Ds5_Haptic}" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,8"/>
+    
+                                    <RadioButton x:Name="Ds5RumbleAccurate" GroupName="Ds5RumbleMode" Style="{StaticResource ModeCardRadio}" Margin="0,0,0,7" Checked="Ds5RumbleMode_Changed">
+                                        <StackPanel>
+                                            <TextBlock Text="{DynamicResource Ds5_AccurateTitle}" FontSize="13" FontWeight="SemiBold"/>
+                                            <TextBlock Text="{DynamicResource Ds5_AccurateSub}" FontSize="11.5" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                    </RadioButton>
+    
+                                    <RadioButton x:Name="Ds5RumbleLegacy" GroupName="Ds5RumbleMode" Style="{StaticResource ModeCardRadio}" Checked="Ds5RumbleMode_Changed">
+                                        <StackPanel>
+                                            <TextBlock Text="{DynamicResource Ds5_LegacyTitle}" FontSize="13" FontWeight="SemiBold"/>
+                                            <TextBlock Text="{DynamicResource Ds5_LegacySub}" FontSize="11.5" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                    </RadioButton>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
+
+        <!-- PAGE 4: ANALOG & LIVE TEST -->
+        <ScrollViewer x:Name="PageTest" Grid.Row="3" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False" PanningMode="VerticalOnly">
+            <Grid MinHeight="{Binding ViewportHeight, RelativeSource={RelativeSource AncestorType=ScrollViewer}}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="10"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+    
+                    <!-- TOP ROW: LEFT & RIGHT STICKS -->
+                    <Grid Grid.Row="0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+    
+                        <!-- LEFT STICK & DEADZONE -->
+                        <Border Grid.Column="0" Style="{StaticResource CardBorder}" Padding="15,12">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{DynamicResource Test_LeftStick}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                    <TextBlock x:Name="LeftStickCoords" Text="X: 0.00  Y: 0.00" FontSize="12" Foreground="{StaticResource TextSecondary}" HorizontalAlignment="Right" VerticalAlignment="Center" Grid.Column="1"/>
+                                </Grid>
+    
+                                <Canvas x:Name="LeftStickCanvas" Width="148" Height="148" HorizontalAlignment="Center" Margin="0,0,0,10">
+                                    <Ellipse Width="148" Height="148" Fill="#0F131C" Stroke="#2A3247" StrokeThickness="1.5"/>
+                                    <Line X1="74" Y1="6" X2="74" Y2="142" Stroke="#1E2536" StrokeThickness="1"/>
+                                    <Line X1="6" Y1="74" X2="142" Y2="74" Stroke="#1E2536" StrokeThickness="1"/>
+                                    <Ellipse x:Name="LeftDeadzoneCircle" Width="22" Height="22" Fill="#224F8CFF" Stroke="#664F8CFF" StrokeThickness="1" Canvas.Left="63" Canvas.Top="63"/>
+                                    <Ellipse x:Name="LeftRawDot" Width="8" Height="8" Fill="#64748B" Canvas.Left="70" Canvas.Top="70"/>
+                                    <Ellipse x:Name="LeftOutDot" Width="14" Height="14" Fill="{StaticResource AccentBrush}" Stroke="White" StrokeThickness="1.5" Canvas.Left="67" Canvas.Top="67"/>
+                                </Canvas>
+    
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="38"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{DynamicResource Test_Deadzone}" FontSize="12" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                    <Slider x:Name="LeftDzSlider" Grid.Column="1" Minimum="0" Maximum="40" Style="{StaticResource FluentSlider}" ValueChanged="DeadzoneSlider_Changed" AutomationProperties.Name="{DynamicResource Test_Deadzone}"/>
+                                    <TextBlock x:Name="LeftDzText" Grid.Column="2" Text="%8" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+    
+                        <!-- RIGHT STICK & DEADZONE -->
+                        <Border Grid.Column="2" Style="{StaticResource CardBorder}" Padding="15,12">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{DynamicResource Test_RightStick}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                    <TextBlock x:Name="RightStickCoords" Text="X: 0.00  Y: 0.00" FontSize="12" Foreground="{StaticResource TextSecondary}" HorizontalAlignment="Right" VerticalAlignment="Center" Grid.Column="1"/>
+                                </Grid>
+    
+                                <Canvas x:Name="RightStickCanvas" Width="148" Height="148" HorizontalAlignment="Center" Margin="0,0,0,10">
+                                    <Ellipse Width="148" Height="148" Fill="#0F131C" Stroke="#2A3247" StrokeThickness="1.5"/>
+                                    <Line X1="74" Y1="6" X2="74" Y2="142" Stroke="#1E2536" StrokeThickness="1"/>
+                                    <Line X1="6" Y1="74" X2="142" Y2="74" Stroke="#1E2536" StrokeThickness="1"/>
+                                    <Ellipse x:Name="RightDeadzoneCircle" Width="22" Height="22" Fill="#224F8CFF" Stroke="#664F8CFF" StrokeThickness="1" Canvas.Left="63" Canvas.Top="63"/>
+                                    <Ellipse x:Name="RightRawDot" Width="8" Height="8" Fill="#64748B" Canvas.Left="70" Canvas.Top="70"/>
+                                    <Ellipse x:Name="RightOutDot" Width="14" Height="14" Fill="{StaticResource AccentBrush}" Stroke="White" StrokeThickness="1.5" Canvas.Left="67" Canvas.Top="67"/>
+                                </Canvas>
+    
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="38"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{DynamicResource Test_Deadzone}" FontSize="12" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                    <Slider x:Name="RightDzSlider" Grid.Column="1" Minimum="0" Maximum="40" Style="{StaticResource FluentSlider}" ValueChanged="DeadzoneSlider_Changed" AutomationProperties.Name="{DynamicResource Test_Deadzone}"/>
+                                    <TextBlock x:Name="RightDzText" Grid.Column="2" Text="%8" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+    
+                    <!-- BOTTOM ROW: TRIGGERS & BUTTONS (LEFT) + VIBRATION TEST (RIGHT) -->
+                    <Grid Grid.Row="2">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1.65*"/>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="1*"/>
+                        </Grid.ColumnDefinitions>
+    
+                        <!-- TRIGGERS & BUTTONS LIVE TEST -->
+                        <Border Grid.Column="0" Style="{StaticResource CardBorder}" Padding="15,12">
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource Test_TriggersButtons}" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,10"/>
+    
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="26"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="32"/>
+                                        <ColumnDefinition Width="14"/>
+                                        <ColumnDefinition Width="26"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="32"/>
+                                    </Grid.ColumnDefinitions>
+    
+                                    <TextBlock Grid.Column="0" Text="L2" FontWeight="SemiBold" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center"/>
+                                    <Border Grid.Column="1" Height="10" CornerRadius="5" Background="{StaticResource BgSurface}" ClipToBounds="True">
+                                        <Border x:Name="L2Bar" Background="{StaticResource AccentBrush}" CornerRadius="5" HorizontalAlignment="Left" Width="0"/>
+                                    </Border>
+                                    <TextBlock x:Name="L2Text" Grid.Column="2" Text="0" FontSize="12" Foreground="{StaticResource TextSecondary}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+    
+                                    <TextBlock Grid.Column="4" Text="R2" FontWeight="SemiBold" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center"/>
+                                    <Border Grid.Column="5" Height="10" CornerRadius="5" Background="{StaticResource BgSurface}" ClipToBounds="True">
+                                        <Border x:Name="R2Bar" Background="{StaticResource AccentBrush}" CornerRadius="5" HorizontalAlignment="Left" Width="0"/>
+                                    </Border>
+                                    <TextBlock x:Name="R2Text" Grid.Column="6" Text="0" FontSize="12" Foreground="{StaticResource TextSecondary}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                </Grid>
+    
+                                <WrapPanel>
+                                    <Border x:Name="ChipCross" Style="{StaticResource TestChip}"><TextBlock Text="✕" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                    <Border x:Name="ChipCircle" Style="{StaticResource TestChip}"><TextBlock Text="○" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                    <Border x:Name="ChipSquare" Style="{StaticResource TestChip}"><TextBlock Text="□" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                    <Border x:Name="ChipTriangle" Style="{StaticResource TestChip}"><TextBlock Text="△" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                    <Border x:Name="ChipUp" Style="{StaticResource TestChip}"><TextBlock Text="↑" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                    <Border x:Name="ChipDown" Style="{StaticResource TestChip}"><TextBlock Text="↓" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                    <Border x:Name="ChipLeft" Style="{StaticResource TestChip}"><TextBlock Text="←" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                    <Border x:Name="ChipRight" Style="{StaticResource TestChip}"><TextBlock Text="→" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                    <Border x:Name="ChipL1" Style="{StaticResource TestChip}"><TextBlock Text="L1" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                    <Border x:Name="ChipR1" Style="{StaticResource TestChip}"><TextBlock Text="R1" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                    <Border x:Name="ChipL3" Style="{StaticResource TestChip}"><TextBlock Text="L3" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                    <Border x:Name="ChipR3" Style="{StaticResource TestChip}"><TextBlock Text="R3" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                    <Border x:Name="ChipShare" Style="{StaticResource TestChip}"><TextBlock x:Name="ChipShareText" Text="Share" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                    <Border x:Name="ChipOptions" Style="{StaticResource TestChip}"><TextBlock Text="Options" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                    <Border x:Name="ChipPS" Style="{StaticResource TestChip}"><TextBlock Text="PS" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                    <Border x:Name="ChipTouch" Style="{StaticResource TestChip}"><TextBlock Text="Touchpad" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                    <Border x:Name="ChipMute" Style="{StaticResource TestChip}" Visibility="Collapsed"><TextBlock Text="Mute" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+    
+                        <!-- VIBRATION TEST (SIDE-BY-SIDE, NO PERCENTAGE) -->
+                        <Border Grid.Column="2" Style="{StaticResource CardBorder}" Padding="15,12">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+    
+                                <StackPanel Grid.Row="0">
+                                    <TextBlock Text="{DynamicResource Test_RumbleTitle}" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" Margin="0,0,0,10"/>
+                                    <TextBlock Text="{DynamicResource Test_RumbleStrength}" FontSize="12" Foreground="{StaticResource TextSecondary}" Margin="0,0,0,4"/>
+                                    <Slider x:Name="RumbleSlider" Minimum="0" Maximum="100" Style="{StaticResource FluentSlider}" ValueChanged="RumbleSlider_Changed" AutomationProperties.Name="{DynamicResource Test_RumbleStrength}"/>
+                                </StackPanel>
+    
+                                <StackPanel Grid.Row="2">
+                                    <Button x:Name="TestLightRumbleBtn" Content="{DynamicResource Test_LightRumble}" Style="{StaticResource SecondaryButton}" Height="35" Margin="0,0,0,8" IsEnabled="False" Click="TestLightRumble_Click"/>
+                                    <Button x:Name="TestHeavyRumbleBtn" Content="{DynamicResource Test_HeavyRumble}" Style="{StaticResource SecondaryButton}" Height="35" IsEnabled="False" Click="TestHeavyRumble_Click"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Grid>
+            </Grid>
+        </ScrollViewer>
+
+        <!-- PAGE 5: AYARLAR (2-COLUMN TOP + FULL-WIDTH AUDIO AUTOMATION — ZERO OVERFLOW) -->
+        <ScrollViewer x:Name="PageSettings" Grid.Row="3" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False" PanningMode="VerticalOnly">
+            <Grid MinHeight="{Binding ViewportHeight, RelativeSource={RelativeSource AncestorType=ScrollViewer}}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="10"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+    
+                    <!-- TOP ROW: APP BEHAVIOR (LEFT) + SYSTEM & DEVICE (RIGHT) -->
+                    <Grid Grid.Row="0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+    
+                        <!-- App Behavior -->
+                        <Border Grid.Column="0" Style="{StaticResource CardBorder}" Padding="14,12">
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource Set_AppBehavior}" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,10"/>
+    
+                                <Border Background="{StaticResource BgSurface}" CornerRadius="8" Padding="11,8" Margin="0,0,0,8">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Margin="0,0,10,0">
+                                            <TextBlock Text="{DynamicResource Set_MinToTray}" FontSize="12.5" FontWeight="Medium" TextWrapping="Wrap"/>
+                                            <TextBlock Text="{DynamicResource Set_MinToTraySub}" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                        <CheckBox x:Name="MinimizeToTrayToggle" Style="{StaticResource FluentToggle}" HorizontalAlignment="Right" Checked="AppSettingToggle_Changed" Unchecked="AppSettingToggle_Changed" Grid.Column="1" AutomationProperties.Name="{DynamicResource Set_MinToTray}"/>
+                                    </Grid>
+                                </Border>
+    
+                                <Border Background="{StaticResource BgSurface}" CornerRadius="8" Padding="11,8" Margin="0,0,0,8">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Margin="0,0,10,0">
+                                            <TextBlock Text="{DynamicResource Set_StartMin}" FontSize="12.5" FontWeight="Medium" TextWrapping="Wrap"/>
+                                            <TextBlock Text="{DynamicResource Set_StartMinSub}" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                        <CheckBox x:Name="StartMinimizedToggle" Style="{StaticResource FluentToggle}" HorizontalAlignment="Right" Checked="AppSettingToggle_Changed" Unchecked="AppSettingToggle_Changed" Grid.Column="1" AutomationProperties.Name="{DynamicResource Set_StartMin}"/>
+                                    </Grid>
+                                </Border>
+    
+                                <Border Background="{StaticResource BgSurface}" CornerRadius="8" Padding="11,8">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Margin="0,0,10,0">
+                                            <TextBlock Text="{DynamicResource Set_AutoStart}" FontSize="12.5" FontWeight="Medium" TextWrapping="Wrap"/>
+                                            <TextBlock Text="{DynamicResource Set_AutoStartSub}" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                        <CheckBox x:Name="RunAtStartupToggle" Style="{StaticResource FluentToggle}" HorizontalAlignment="Right" Checked="StartupToggle_Changed" Unchecked="StartupToggle_Changed" Grid.Column="1" AutomationProperties.Name="{DynamicResource Set_AutoStart}"/>
+                                    </Grid>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+    
+                        <!-- System & Device + Language -->
+                        <Border Grid.Column="2" Style="{StaticResource CardBorder}" Padding="14,12">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+    
+                                <StackPanel Grid.Row="0">
+                                    <TextBlock Text="{DynamicResource Set_System}" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,10"/>
+    
+                                    <Grid Margin="0,0,0,10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" MinWidth="112"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" MinHeight="26"/>
+                                            <RowDefinition Height="Auto" MinHeight="24"/>
+                                            <RowDefinition Height="Auto" MinHeight="24"/>
+                                            <RowDefinition Height="Auto" MinHeight="28"/>
+                                        </Grid.RowDefinitions>
+    
+                                        <TextBlock Grid.Row="0" Grid.Column="0" Text="{DynamicResource Set_VirtualDriver}" FontSize="12" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                        <WrapPanel Grid.Row="0" Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock x:Name="DriverStatusText" Text="{DynamicResource Set_DriverReady}" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource SuccessBrush}" VerticalAlignment="Center"/>
+                                            <Button x:Name="InstallVigemBtn" Content="{DynamicResource Set_InstallVigem}" Style="{StaticResource CompactPrimaryButton}" Height="24" Margin="8,0,0,0" Visibility="Collapsed" Click="InstallVigemBtn_Click"/>
+                                        </WrapPanel>
+    
+                                        <TextBlock Grid.Row="1" Grid.Column="0" Text="{DynamicResource Set_ConnectedDev}" FontSize="12" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                        <TextBlock x:Name="ConnectedDeviceInfo" Grid.Row="1" Grid.Column="1" Text="{DynamicResource Set_NoDevice}" FontSize="12" Foreground="{StaticResource TextPrimary}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+    
+                                        <TextBlock Grid.Row="2" Grid.Column="0" Text="{DynamicResource Set_InstallLoc}" FontSize="12" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                        <TextBlock x:Name="InstallLocationInfo" Grid.Row="2" Grid.Column="1" Text="C:\DS Hub" FontSize="12" Foreground="{StaticResource TextPrimary}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+
+                                        <TextBlock Grid.Row="3" Grid.Column="0" Text="{DynamicResource Set_Version}" FontSize="12" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                        <WrapPanel Grid.Row="3" Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock x:Name="AppVersionText" Text="v1.1" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center" Margin="0,2,8,2"/>
+                                            <Button x:Name="CheckUpdatesBtn" Content="{DynamicResource Set_CheckUpdates}" Style="{StaticResource CompactPrimaryButton}" Height="24" Margin="0,2,6,2" Click="CheckUpdatesBtn_Click"/>
+                                            <Button x:Name="UninstallBtn" Content="{DynamicResource Set_Uninstall}" Style="{StaticResource DangerSecondaryButton}" Height="24" MinWidth="0" Padding="8,0" FontSize="11.5" Margin="0,2,0,2" Visibility="Collapsed" Click="UninstallBtn_Click"/>
+                                        </WrapPanel>
+                                    </Grid>
+    
+                                    <!-- Language Selector -->
+                                    <TextBlock Text="{DynamicResource Set_Language}" FontSize="12" Foreground="{StaticResource TextSecondary}" Margin="0,0,0,6"/>
+                                    <WrapPanel>
+                                        <RadioButton x:Name="SetLangTr" GroupName="AppLang" Tag="tr" Content="Türkçe" Height="27" Padding="10,0" Margin="0,0,5,5" Style="{StaticResource PillOptionRadio}" Checked="AppLanguage_Checked"/>
+                                        <RadioButton x:Name="SetLangEn" GroupName="AppLang" Tag="en" Content="English" Height="27" Padding="10,0" Margin="0,0,5,5" Style="{StaticResource PillOptionRadio}" Checked="AppLanguage_Checked"/>
+                                        <RadioButton x:Name="SetLangDe" GroupName="AppLang" Tag="de" Content="Deutsch" Height="27" Padding="10,0" Margin="0,0,5,5" Style="{StaticResource PillOptionRadio}" Checked="AppLanguage_Checked"/>
+                                        <RadioButton x:Name="SetLangEs" GroupName="AppLang" Tag="es" Content="Español" Height="27" Padding="10,0" Margin="0,0,5,5" Style="{StaticResource PillOptionRadio}" Checked="AppLanguage_Checked"/>
+                                        <RadioButton x:Name="SetLangJa" GroupName="AppLang" Tag="ja" Content="日本語" Height="27" Padding="10,0" Margin="0,0,0,5" Style="{StaticResource PillOptionRadio}" Checked="AppLanguage_Checked"/>
+                                    </WrapPanel>
+                                </StackPanel>
+    
+                                <Grid Grid.Row="2">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="6"/>
+                                        <ColumnDefinition Width="1.25*"/>
+                                        <ColumnDefinition Width="6"/>
+                                        <ColumnDefinition Width="0.85*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Button x:Name="DisconnectBtBtn" Grid.Column="0" Content="{DynamicResource Set_DisconnectBt}" ToolTip="{DynamicResource Set_DisconnectBtTip}" Style="{StaticResource SecondaryButton}" Height="33" MinWidth="0" Padding="8,0" Click="DisconnectBtBtn_Click" IsEnabled="False"/>
+                                    <Button x:Name="InstallActionBtn" Grid.Column="2" Content="{DynamicResource Set_DesktopShortcut}" Style="{StaticResource SecondaryButton}" Height="33" MinWidth="0" Padding="8,0" Click="InstallActionBtn_Click"/>
+                                    <Button Grid.Column="4" Content="{DynamicResource Set_FullExit}" Style="{StaticResource DangerSecondaryButton}" Height="33" MinWidth="0" Padding="8,0" Click="FullExitBtn_Click"/>
+                                </Grid>
+                            </Grid>
+                        </Border>
+                    </Grid>
+    
+                    <!-- BOTTOM ROW: AUDIO QUICK SWITCH & AUTOMATION -->
+                    <Border Grid.Row="2" Style="{StaticResource CardBorder}" Padding="14,11">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{DynamicResource Set_AudioQuick}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                <Border x:Name="SettingsAudioLockPill" Background="#22F59E0B" CornerRadius="6" Padding="9,3" HorizontalAlignment="Right" VerticalAlignment="Center" Visibility="Collapsed" Grid.Column="1">
+                                    <TextBlock x:Name="SettingsAudioLockPillText" Text="{DynamicResource Audio_LockBadge}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource WarningBrush}"/>
+                                </Border>
+                            </Grid>
+    
+                            <StackPanel x:Name="SettingsAudioControls">
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="1.35*"/>
+                                    <ColumnDefinition Width="8"/>
+                                    <ColumnDefinition Width="1.15*"/>
+                                    <ColumnDefinition Width="8"/>
+                                    <ColumnDefinition Width="0.8*"/>
+                                    <ColumnDefinition Width="8"/>
+                                    <ColumnDefinition Width="1*"/>
+                                </Grid.ColumnDefinitions>
+                                <Button x:Name="SwitchBothAudioBtn" Grid.Column="0" Content="{DynamicResource Set_SwitchBoth}" Style="{StaticResource PrimaryButton}" Height="32" Click="SwitchBothAudioBtn_Click"/>
+                                <Button x:Name="RestorePcAudioBtn" Grid.Column="2" Content="{DynamicResource Set_RestorePc}" Style="{StaticResource SecondaryButton}" Height="32" IsEnabled="False" Click="RestorePcAudioBtn_Click"/>
+                                <Button Grid.Column="4" Content="{DynamicResource Set_Refresh}" Style="{StaticResource SecondaryButton}" Height="32" Click="RefreshAudioBtn_Click"/>
+                                <Button Grid.Column="6" Content="{DynamicResource Set_WinSound}" Style="{StaticResource SecondaryButton}" Height="32" Click="OpenWinSoundBtn_Click"/>
+                            </Grid>
+    
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="8"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="8"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+    
+                                <Border Grid.Column="0" Background="{StaticResource BgSurface}" CornerRadius="8" Padding="10,7">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{DynamicResource Set_AutoUsb}" FontSize="12" TextWrapping="Wrap" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                        <CheckBox x:Name="AutoSwitchConnectToggle" Style="{StaticResource FluentToggle}" HorizontalAlignment="Right" Checked="AudioAutoToggle_Changed" Unchecked="AudioAutoToggle_Changed" Grid.Column="1" AutomationProperties.Name="{DynamicResource Set_AutoUsb}"/>
+                                    </Grid>
+                                </Border>
+    
+                                <Border Grid.Column="2" Background="{StaticResource BgSurface}" CornerRadius="8" Padding="10,7">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{DynamicResource Set_AutoJack}" FontSize="12" TextWrapping="Wrap" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                        <CheckBox x:Name="AutoSwitchJackToggle" Style="{StaticResource FluentToggle}" HorizontalAlignment="Right" Checked="AudioAutoToggle_Changed" Unchecked="AudioAutoToggle_Changed" Grid.Column="1" AutomationProperties.Name="{DynamicResource Set_AutoJack}"/>
+                                    </Grid>
+                                </Border>
+    
+                                <Border Grid.Column="4" Background="{StaticResource BgSurface}" CornerRadius="8" Padding="10,7">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{DynamicResource Set_AutoRestore}" FontSize="12" TextWrapping="Wrap" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                        <CheckBox x:Name="AutoRestoreAudioToggle" Style="{StaticResource FluentToggle}" HorizontalAlignment="Right" Checked="AudioAutoToggle_Changed" Unchecked="AudioAutoToggle_Changed" Grid.Column="1" AutomationProperties.Name="{DynamicResource Set_AutoRestore}"/>
+                                    </Grid>
+                                </Border>
+                            </Grid>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Grid>
+        </ScrollViewer>
     </Grid>
 </Window>

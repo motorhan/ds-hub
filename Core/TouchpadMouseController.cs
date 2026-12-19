@@ -23,11 +23,8 @@ public sealed class TouchpadMouseController
     private int _clickDebounceCount;
     private int _touchDebounceCount;
     private bool _twoFingerDuringTouch;
-    private bool _pendingSingleTap;
-    private long _pendingSingleTapUpTicks;
-    private bool _isSecondTapCandidate;
-
-    private const double DoubleTapWindowMs = 220.0;
+    private bool _clickedDuringTouch;
+    private readonly INPUT[] _inputBuf = new INPUT[1];
 
     public void Reset()
     {
@@ -43,15 +40,14 @@ public sealed class TouchpadMouseController
         _clickDebounceCount = 0;
         _touchDebounceCount = 0;
         _twoFingerDuringTouch = false;
-        _pendingSingleTap = false;
-        _isSecondTapCandidate = false;
+        _clickedDuringTouch = false;
     }
 
     public void Update(in ControllerState s, bool enabled, bool tapToClick, double sensitivity)
     {
         if (!enabled)
         {
-            if (_leftClickHeld || _rightClickHeld || _prevTouchActive || _hasBaseline || _pendingSingleTap) Reset();
+            if (_leftClickHeld || _rightClickHeld || _prevTouchActive || _hasBaseline) Reset();
             return;
         }
 
@@ -70,32 +66,15 @@ public sealed class TouchpadMouseController
             _accumY = 0;
             _touchDownTicks = now;
             _touchTotalDist = 0;
-            _pendingSingleTap = false;
-            _isSecondTapCandidate = false;
             _twoFingerDuringTouch = false;
+            _clickedDuringTouch = s.TouchpadClick;
             return;
         }
 
-        // Flush pending single-tap as Left Click once the double-tap window expires
-        if (_pendingSingleTap && !s.Touch1Active && !s.TouchpadClick)
-        {
-            double sinceUpMs = (now - _pendingSingleTapUpTicks) * 1000.0 / Stopwatch.Frequency;
-            if (sinceUpMs >= DoubleTapWindowMs)
-            {
-                _pendingSingleTap = false;
-                if (tapToClick)
-                {
-                    SendMouseButton(MOUSEEVENTF_LEFTDOWN);
-                    SendMouseButton(MOUSEEVENTF_LEFTUP);
-                }
-            }
-        }
-
-        // Physical touchpad click -> left or right click (2-frame debounce prevents any single-packet phantom click)
+        // Physical touchpad click -> left or right click (2-frame debounce prevents single-packet phantom clicks)
         if (s.TouchpadClick)
         {
-            _pendingSingleTap = false;
-            _isSecondTapCandidate = false;
+            _clickedDuringTouch = true;
             _clickDebounceCount = Math.Min(_clickDebounceCount + 1, 10);
             if (_clickDebounceCount >= 2 && !_prevClick)
             {
@@ -124,7 +103,8 @@ public sealed class TouchpadMouseController
             }
         }
 
-        // Touch movement + tap gestures (Single tap = Left Click, Double tap / 2-finger tap = Right Click)
+        // Touch movement + tap gestures (1-finger tap = Left Click, 2-finger tap = Right Click;
+        // immediate single-tap firing allows natural double-left-click without 220 ms delay)
         if (s.Touch1Active)
         {
             _touchDebounceCount = Math.Min(_touchDebounceCount + 1, 10);
@@ -142,22 +122,14 @@ public sealed class TouchpadMouseController
                 _touchDownTicks = now;
                 _touchTotalDist = 0;
                 _twoFingerDuringTouch = s.Touch2Active;
-
-                if (_pendingSingleTap)
-                {
-                    double gapMs = (now - _pendingSingleTapUpTicks) * 1000.0 / Stopwatch.Frequency;
-                    _pendingSingleTap = false;
-                    _isSecondTapCandidate = gapMs <= DoubleTapWindowMs + 40.0;
-                }
-                else
-                {
-                    _isSecondTapCandidate = false;
-                }
+                _clickedDuringTouch = s.TouchpadClick;
             }
             else
             {
                 if (s.Touch2Active)
                     _twoFingerDuringTouch = true;
+                if (s.TouchpadClick)
+                    _clickedDuringTouch = true;
 
                 int dx = s.Touch1X - _prevX;
                 int dy = s.Touch1Y - _prevY;
@@ -168,8 +140,6 @@ public sealed class TouchpadMouseController
                 if (Math.Abs(dx) < 350 && Math.Abs(dy) < 350)
                 {
                     _touchTotalDist += Math.Sqrt(dx * dx + dy * dy);
-                    if (_touchTotalDist >= 28)
-                        _isSecondTapCandidate = false;
 
                     double scale = sensitivity * 0.85;
                     _accumX += dx * scale;
@@ -192,35 +162,27 @@ public sealed class TouchpadMouseController
             if (_prevTouchActive)
             {
                 _prevTouchActive = false;
-                if (tapToClick && !s.TouchpadClick)
+                // Suppress tap-to-click if a physical touchpad click occurred during this touch
+                if (tapToClick && !s.TouchpadClick && !_clickedDuringTouch)
                 {
                     double elapsedMs = (now - _touchDownTicks) * 1000.0 / Stopwatch.Frequency;
                     bool isValidTap = elapsedMs is >= 25 and <= 220 && _touchTotalDist < 28;
                     if (isValidTap)
                     {
-                        if (_twoFingerDuringTouch || _isSecondTapCandidate)
+                        if (_twoFingerDuringTouch)
                         {
-                            _pendingSingleTap = false;
-                            _isSecondTapCandidate = false;
                             SendMouseButton(MOUSEEVENTF_RIGHTDOWN);
                             SendMouseButton(MOUSEEVENTF_RIGHTUP);
                         }
                         else
                         {
-                            _pendingSingleTap = true;
-                            _pendingSingleTapUpTicks = now;
+                            SendMouseButton(MOUSEEVENTF_LEFTDOWN);
+                            SendMouseButton(MOUSEEVENTF_LEFTUP);
                         }
                     }
-                    else
-                    {
-                        _isSecondTapCandidate = false;
-                    }
-                }
-                else
-                {
-                    _isSecondTapCandidate = false;
                 }
                 _twoFingerDuringTouch = false;
+                _clickedDuringTouch = false;
             }
         }
     }
@@ -253,21 +215,15 @@ public sealed class TouchpadMouseController
     [DllImport("user32.dll", SetLastError = true)]
     private static extern uint SendInput(uint nInputs, INPUT[] pInputs, int cbSize);
 
-    private static void SendMouseMove(int dx, int dy)
+    private void SendMouseMove(int dx, int dy)
     {
-        var input = new INPUT[]
-        {
-            new() { type = INPUT_MOUSE, mi = new MOUSEINPUT { dx = dx, dy = dy, dwFlags = MOUSEEVENTF_MOVE } }
-        };
-        SendInput(1, input, Marshal.SizeOf<INPUT>());
+        _inputBuf[0] = new INPUT { type = INPUT_MOUSE, mi = new MOUSEINPUT { dx = dx, dy = dy, dwFlags = MOUSEEVENTF_MOVE } };
+        SendInput(1, _inputBuf, Marshal.SizeOf<INPUT>());
     }
 
-    private static void SendMouseButton(uint flag)
+    private void SendMouseButton(uint flag)
     {
-        var input = new INPUT[]
-        {
-            new() { type = INPUT_MOUSE, mi = new MOUSEINPUT { dwFlags = flag } }
-        };
-        SendInput(1, input, Marshal.SizeOf<INPUT>());
+        _inputBuf[0] = new INPUT { type = INPUT_MOUSE, mi = new MOUSEINPUT { dwFlags = flag } };
+        SendInput(1, _inputBuf, Marshal.SizeOf<INPUT>());
     }
 }

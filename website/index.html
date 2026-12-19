@@ -1,0 +1,924 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>DS Hub — PlayStation Controller Manager for Windows</title>
+  <meta name="description" content="Manage DualShock 4 and DualSense (PS5 / Edge) controllers on Windows: up to 4 controllers, adaptive triggers, Bluetooth 3.5 mm AUX audio, profiles, and live tester.">
+  <meta name="theme-color" content="#0d1017">
+  <link rel="canonical" href="https://dshub.orhanunal.com.tr/">
+  <link rel="alternate" hreflang="en" href="https://dshub.orhanunal.com.tr/?lang=en">
+  <link rel="alternate" hreflang="tr" href="https://dshub.orhanunal.com.tr/?lang=tr">
+  <link rel="alternate" hreflang="de" href="https://dshub.orhanunal.com.tr/?lang=de">
+  <link rel="alternate" hreflang="es" href="https://dshub.orhanunal.com.tr/?lang=es">
+  <link rel="alternate" hreflang="ja" href="https://dshub.orhanunal.com.tr/?lang=ja">
+  <link rel="alternate" hreflang="x-default" href="https://dshub.orhanunal.com.tr/">
+
+  <meta property="og:site_name" content="DS Hub">
+  <meta property="og:title" content="DS Hub — PlayStation Controller Manager for Windows">
+  <meta property="og:description" content="Manage DualShock 4 and DualSense controllers on Windows with adaptive triggers, Bluetooth 3.5 mm AUX audio, and up to 4 simultaneous controllers.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://dshub.orhanunal.com.tr/">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="tr_TR">
+  <meta property="og:locale:alternate" content="de_DE">
+  <meta property="og:locale:alternate" content="es_ES">
+  <meta property="og:locale:alternate" content="ja_JP">
+  <meta property="og:image" content="https://dshub.orhanunal.com.tr/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="DS Hub — PlayStation controller manager for Windows">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="DS Hub — PlayStation Controller Manager for Windows">
+  <meta name="twitter:description" content="Manage DualShock 4 and DualSense controllers on Windows with adaptive triggers, Bluetooth 3.5 mm AUX audio, and up to 4 simultaneous controllers.">
+  <meta name="twitter:image" content="https://dshub.orhanunal.com.tr/og-image.png">
+  <meta name="twitter:image:alt" content="DS Hub — PlayStation controller manager for Windows">
+
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <!-- Fonts are self-hosted (no third-party requests) -->
+  <link rel="preload" href="/fonts/Inter-latin-1.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/fonts/fonts.css?v=1">
+  <link rel="stylesheet" href="/styles.css?v=9">
+  <script src="/theme-init.js?v=1"></script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "DS Hub",
+    "softwareVersion": "1.1.0",
+    "applicationCategory": "UtilitiesApplication",
+    "operatingSystem": "Windows 10, Windows 11",
+    "description": "Manage DualShock 4 and DualSense (PS5 / Edge) controllers on Windows: up to 4 controllers, adaptive triggers, Bluetooth 3.5 mm AUX audio for DualShock 4, profiles and a live tester.",
+    "url": "https://dshub.orhanunal.com.tr/",
+    "downloadUrl": "https://dshub.orhanunal.com.tr/downloads/DSHub.exe",
+    "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+    "image": "https://dshub.orhanunal.com.tr/og-image.png",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main" data-i18n="a11y.skip">Skip to main content</a>
+
+  <!-- Pre-mounted polite live region for dynamic announcements -->
+  <div id="live-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- STICKY HEADER -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/" data-i18n-aria="a11y.home" aria-label="DS Hub home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2.5" y="6.5" width="19" height="11" rx="5.5"/>
+            <path d="M7.5 10v4"/>
+            <path d="M5.5 12h4"/>
+            <circle cx="15.5" cy="10.75" r="0.8" fill="currentColor" stroke="none"/>
+            <circle cx="17.75" cy="13" r="0.8" fill="currentColor" stroke="none"/>
+          </svg>
+        </span>
+        <span class="brand-name">DS Hub</span>
+      </a>
+
+      <button id="nav-toggle" class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" data-i18n-aria="a11y.menu" aria-label="Menu">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
+          <path d="M4 7h16M4 12h16M4 17h16"/>
+        </svg>
+      </button>
+
+      <nav id="site-nav" class="site-nav" data-i18n-aria="a11y.nav" aria-label="Main navigation">
+        <a href="#onizleme" data-i18n="nav.preview">Preview</a>
+        <a href="#ozellikler" data-i18n="nav.features">Features</a>
+        <a href="#kurulum" data-i18n="nav.install">Install</a>
+      </nav>
+
+      <div class="header-actions">
+        <div class="lang-select-wrap">
+          <label for="lang-select" class="sr-only" data-i18n="a11y.langLabel">Select language</label>
+          <svg class="lang-globe" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9.5"/>
+            <path d="M2.5 12h19"/>
+            <path d="M12 2.5a14.5 14.5 0 0 1 0 19 14.5 14.5 0 0 1 0-19"/>
+          </svg>
+          <select id="lang-select" class="lang-select" name="language">
+            <option value="en">English</option>
+            <option value="tr">Türkçe</option>
+            <option value="de">Deutsch</option>
+            <option value="es">Español</option>
+            <option value="ja">日本語</option>
+          </select>
+          <svg class="lang-chevron" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m6 9 6 6 6-6"/>
+          </svg>
+        </div>
+
+        <button id="theme-toggle" class="icon-btn" type="button" aria-label="Switch to light theme">
+          <span class="icon-swap" aria-hidden="true">
+            <svg class="icon-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="4"/>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+            </svg>
+            <svg class="icon-moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+            </svg>
+          </span>
+        </button>
+
+        <a class="btn btn-secondary btn-sm header-download" href="#indir">
+          <span data-i18n="nav.download">Download</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- HERO -->
+    <section class="hero">
+      <div class="container hero-inner">
+        <div class="hero-eyebrow stagger-item">
+          <span class="status-dot status-dot-success" aria-hidden="true"></span>
+          <span data-i18n="hero.eyebrow">Windows 10 / 11 · Free &amp; Open Source</span>
+        </div>
+
+        <h1 class="hero-title stagger-item">
+          <span data-i18n="hero.titleLine1">Your PlayStation controller,</span><br><span data-i18n="hero.titleLine2">reimagined for Windows.</span>
+        </h1>
+
+        <p class="hero-description stagger-item" data-i18n="hero.desc">
+          Manage DualShock 4 and DualSense controllers over USB or Bluetooth from one clean window. Up to 4 controllers, DualSense adaptive triggers, Bluetooth 3.5&nbsp;mm AUX audio for DualShock 4, and zero setup clutter.
+        </p>
+
+        <div class="hero-actions stagger-item">
+          <a class="btn btn-primary btn-with-icon-start" href="/downloads/DSHub.exe" download="DSHub.exe">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v12"/>
+              <path d="m7 10 5 5 5-5"/>
+              <path d="M5 20h14"/>
+            </svg>
+            <span data-i18n="hero.downloadBtn">Download DS Hub</span>
+          </a>
+          <a class="btn btn-secondary btn-with-icon-end" href="https://github.com/motorhan/ds-hub" target="_blank" rel="noopener noreferrer">
+            <span data-i18n="hero.githubBtn">View on GitHub</span>
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M7 17 17 7"/>
+              <path d="M7 7h10v10"/>
+            </svg>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- INTERACTIVE WORKBENCH -->
+    <section id="onizleme" class="section workbench-section" aria-labelledby="workbench-heading">
+      <div class="container">
+        <div class="section-header-inline">
+          <div>
+            <p class="eyebrow-label" data-i18n="wb.eyebrow">Interactive Preview</p>
+            <h2 id="workbench-heading" class="section-title" data-i18n="wb.title">Try the interface before downloading</h2>
+          </div>
+          <p class="section-note" data-i18n="wb.note">Switch between controller slots — tabs and audio controls adapt dynamically to the connected model (DualSense / DualShock 4).</p>
+        </div>
+
+        <div class="workbench-shell">
+          <div class="workbench-window">
+            <!-- App Header -->
+            <div class="wb-topbar">
+              <div class="wb-brand-group">
+                <div class="wb-app-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2.5" y="6.5" width="19" height="11" rx="5.5"/>
+                    <path d="M7.5 10v4M5.5 12h4"/>
+                    <circle cx="15.5" cy="10.75" r="0.8" fill="currentColor" stroke="none"/>
+                    <circle cx="17.75" cy="13" r="0.8" fill="currentColor" stroke="none"/>
+                  </svg>
+                </div>
+                <div class="wb-title-stack">
+                  <div class="wb-title-row">
+                    <span class="wb-app-title">DS Hub</span>
+                    <span class="wb-conn-badge">
+                      <span class="status-dot status-dot-success" aria-hidden="true"></span>
+                      <span id="wb-conn-label">DualSense · USB</span>
+                    </span>
+                  </div>
+                  <span id="wb-subtitle" class="wb-subtitle">Virtual Xbox 360 (XInput) output active · Native USB audio ready</span>
+                </div>
+              </div>
+
+              <div class="wb-topbar-right">
+                <div class="wb-battery-pill" role="img" aria-label="Battery level 86 percent">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="2" y="7" width="17" height="10" rx="2"/>
+                    <path d="M22 10v4"/>
+                    <rect x="4.5" y="9.5" width="10" height="5" rx="0.75" fill="currentColor" stroke="none"/>
+                  </svg>
+                  <span id="wb-battery-text" class="mono tabular">86%</span>
+                </div>
+                <button id="wb-start-stop" class="wb-power-btn" type="button" aria-pressed="true" data-i18n="wb.stop">Stop</button>
+              </div>
+            </div>
+
+            <!-- Dynamic Multi-Controller Slot Bar -->
+            <div class="wb-slots" role="radiogroup" data-i18n-aria="a11y.slots" aria-label="Controller slots">
+              <button class="slot-card" type="button" role="radio" aria-checked="true" data-slot="0">
+                <span class="slot-top">
+                  <span class="slot-left">
+                    <span class="slot-dot slot-dot-0" aria-hidden="true"></span>
+                    <span class="slot-name" data-slot-name="1">Slot 1</span>
+                  </span>
+                  <span class="slot-bat mono tabular">86%</span>
+                </span>
+                <span class="slot-meta">DS5 · USB</span>
+              </button>
+              <button class="slot-card" type="button" role="radio" aria-checked="false" data-slot="1">
+                <span class="slot-top">
+                  <span class="slot-left">
+                    <span class="slot-dot slot-dot-1" aria-hidden="true"></span>
+                    <span class="slot-name" data-slot-name="2">Slot 2</span>
+                  </span>
+                  <span class="slot-bat mono tabular">64%</span>
+                </span>
+                <span class="slot-meta">DS4 v2 · BT</span>
+              </button>
+              <button class="slot-card" type="button" role="radio" aria-checked="false" data-slot="2">
+                <span class="slot-top">
+                  <span class="slot-left">
+                    <span class="slot-dot slot-dot-2" aria-hidden="true"></span>
+                    <span class="slot-name" data-slot-name="3">Slot 3</span>
+                  </span>
+                  <span class="slot-bat mono tabular">⚡100%</span>
+                </span>
+                <span class="slot-meta">DS4 v2 · USB</span>
+              </button>
+              <button class="slot-card" type="button" role="radio" aria-checked="false" data-slot="3">
+                <span class="slot-top">
+                  <span class="slot-left">
+                    <span class="slot-dot slot-dot-3" aria-hidden="true"></span>
+                    <span class="slot-name" data-slot-name="4">Slot 4</span>
+                  </span>
+                  <span class="slot-bat mono tabular">92%</span>
+                </span>
+                <span class="slot-meta">Edge · USB</span>
+              </button>
+            </div>
+
+            <!-- Segmented Tabs -->
+            <div class="wb-tabs-row">
+              <div class="segmented-tabs" role="tablist" data-i18n-aria="a11y.sections" aria-label="DS Hub sections">
+                <div class="tab-indicator" aria-hidden="true"></div>
+                <button class="tab-btn" type="button" role="tab" id="tab-control" aria-selected="true" aria-controls="panel-control" data-tab="control" data-i18n="wb.tabs.control">Control</button>
+                <button class="tab-btn" type="button" role="tab" id="tab-audio" aria-selected="false" aria-controls="panel-audio" data-tab="audio" tabindex="-1" data-i18n="wb.tabs.audio">Audio &amp; Mic</button>
+                <button class="tab-btn" type="button" role="tab" id="tab-dualsense" aria-selected="false" aria-controls="panel-dualsense" data-tab="dualsense" tabindex="-1" data-i18n="wb.tabs.dualsense">DualSense (PS5)</button>
+                <button class="tab-btn" type="button" role="tab" id="tab-test" aria-selected="false" aria-controls="panel-test" data-tab="test" tabindex="-1" data-i18n="wb.tabs.test">Analog &amp; Test</button>
+                <button class="tab-btn" type="button" role="tab" id="tab-settings" aria-selected="false" aria-controls="panel-settings" data-tab="settings" tabindex="-1" data-i18n="wb.tabs.settings">Settings</button>
+              </div>
+            </div>
+
+            <!-- PANEL 1: CONTROL -->
+            <div id="panel-control" class="wb-panel" role="tabpanel" aria-labelledby="tab-control">
+              <div class="wb-grid-2">
+                <div class="wb-stack">
+                  <div class="wb-card">
+                    <h3 class="wb-card-title" data-i18n="wb.modeTitle">Virtual Controller Mode</h3>
+                    <div class="mode-stack" role="radiogroup" data-i18n-aria="wb.modeTitle" aria-label="Virtual Controller Mode">
+                      <button class="mode-card" type="button" role="radio" aria-checked="true" data-mode="Xbox360">
+                        <span class="mode-title">Xbox 360 (XInput)</span>
+                        <span class="mode-desc" data-i18n="wb.xboxDesc">Full compatibility with all PC games</span>
+                      </button>
+                      <button class="mode-card" type="button" role="radio" aria-checked="false" data-mode="DualShock4">
+                        <span class="mode-title">DualShock 4 (DS4)</span>
+                        <span class="mode-desc" data-i18n="wb.ds4Desc">PlayStation button prompts and native support</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="wb-card">
+                    <div class="wb-card-head">
+                      <h3 class="wb-card-title" data-i18n="wb.profilesTitle">Profiles</h3>
+                      <span id="wb-active-profile" class="accent-badge">Default</span>
+                    </div>
+                    <div class="profile-pills" role="group" data-i18n-aria="wb.profilesTitle" aria-label="Profiles">
+                      <button class="pill-btn is-selected" type="button" aria-pressed="true" data-profile="default" data-i18n="wb.profiles.default.name">Default</button>
+                      <button class="pill-btn" type="button" aria-pressed="false" data-profile="fps" data-i18n="wb.profiles.fps.name">FPS</button>
+                      <button class="pill-btn" type="button" aria-pressed="false" data-profile="racing" data-i18n="wb.profiles.racing.name">Racing</button>
+                      <button class="pill-btn" type="button" aria-pressed="false" data-profile="story" data-i18n="wb.profiles.story.name">Story (PS)</button>
+                      <button class="pill-btn" type="button" aria-pressed="false" data-profile="eco" data-i18n="wb.profiles.eco.name">Battery Saver</button>
+                    </div>
+                    <p id="wb-profile-summary" class="wb-caption">Balanced everyday setup · Deadzone 8% · Rumble 100%</p>
+                  </div>
+                </div>
+
+                <!-- Right Card: Lightbar -->
+                <div class="wb-card">
+                  <div class="wb-card-head">
+                    <h3 class="wb-card-title" data-i18n="wb.lightbarTitle">Lightbar</h3>
+                    <div class="lightbar-readout">
+                      <span id="wb-hex-text" class="mono tabular">#4F8CFF</span>
+                      <span id="wb-color-chip" class="color-chip" aria-hidden="true"></span>
+                    </div>
+                  </div>
+
+                  <div class="controller-stage controller-stage-compact" aria-hidden="true">
+                    <div id="controller-aura" class="controller-aura"></div>
+                    <svg class="controller-svg" viewBox="0 0 320 132" width="320" height="132" fill="none">
+                      <path d="M84 20h152c16 0 28 11 33 27l13 42c5 16-4 30-18 32-11 2-20-4-26-14l-13-21c-4-7-11-11-19-11H114c-8 0-15 4-19 11l-13 21c-6 10-15 16-26 14-14-2-23-16-18-32l13-42c5-16 17-27 33-27Z" class="ctrl-body"/>
+                      <path d="M116 20h88l-6 42c-1 5-5 8-10 8h-56c-5 0-9-3-10-8l-6-42Z" class="ctrl-touchpad"/>
+                      <path id="ctrl-light-left" d="M115 23l6 39" class="ctrl-lightbar" stroke-width="3.5" stroke-linecap="round"/>
+                      <path id="ctrl-light-right" d="M205 23l-6 39" class="ctrl-lightbar" stroke-width="3.5" stroke-linecap="round"/>
+                      <path id="ctrl-light-top" d="M126 21h68" class="ctrl-lightbar" stroke-width="2.5" stroke-linecap="round"/>
+                      <circle cx="118" cy="88" r="13" class="ctrl-stick-ring"/>
+                      <circle cx="118" cy="88" r="8.5" class="ctrl-stick-cap"/>
+                      <circle cx="202" cy="88" r="13" class="ctrl-stick-ring"/>
+                      <circle cx="202" cy="88" r="8.5" class="ctrl-stick-cap"/>
+                      <rect x="78" y="47" width="7" height="21" rx="2" class="ctrl-btn"/>
+                      <rect x="71" y="54" width="21" height="7" rx="2" class="ctrl-btn"/>
+                      <circle cx="238" cy="47" r="4.2" class="ctrl-btn"/>
+                      <circle cx="238" cy="68" r="4.2" class="ctrl-btn"/>
+                      <circle cx="227.5" cy="57.5" r="4.2" class="ctrl-btn"/>
+                      <circle cx="248.5" cy="57.5" r="4.2" class="ctrl-btn"/>
+                      <g id="ctrl-player-leds">
+                        <circle cx="146" cy="66" r="1.7" class="ctrl-pled"/>
+                        <circle cx="153" cy="66" r="1.7" class="ctrl-pled"/>
+                        <circle cx="160" cy="66" r="1.7" class="ctrl-pled is-lit"/>
+                        <circle cx="167" cy="66" r="1.7" class="ctrl-pled"/>
+                        <circle cx="174" cy="66" r="1.7" class="ctrl-pled"/>
+                      </g>
+                    </svg>
+                  </div>
+
+                  <div id="wb-palette-controls" class="wb-palette-controls">
+                    <div class="swatch-row" role="group" data-i18n-aria="a11y.colorPresets" aria-label="Color presets">
+                      <button class="swatch-btn swatch-blue is-selected" type="button" data-hue="219" aria-pressed="true" data-i18n-aria="a11y.colors.blue" aria-label="Blue"></button>
+                      <button class="swatch-btn swatch-red" type="button" data-hue="0" aria-pressed="false" data-i18n-aria="a11y.colors.red" aria-label="Red"></button>
+                      <button class="swatch-btn swatch-green" type="button" data-hue="142" aria-pressed="false" data-i18n-aria="a11y.colors.green" aria-label="Green"></button>
+                      <button class="swatch-btn swatch-purple" type="button" data-hue="271" aria-pressed="false" data-i18n-aria="a11y.colors.purple" aria-label="Purple"></button>
+                      <button class="swatch-btn swatch-orange" type="button" data-hue="25" aria-pressed="false" data-i18n-aria="a11y.colors.orange" aria-label="Orange"></button>
+                      <button id="wb-led-off" class="btn-mini" type="button" aria-pressed="false" data-i18n="wb.ledOff">LED Off</button>
+                    </div>
+
+                    <div class="control-sliders">
+                      <div class="slider-row">
+                        <label for="wb-hue-slider" data-i18n="wb.hue">Hue</label>
+                        <input id="wb-hue-slider" class="range-input range-hue" type="range" min="0" max="360" value="219">
+                        <span id="wb-hue-val" class="mono tabular slider-val">219°</span>
+                      </div>
+                      <div class="slider-row">
+                        <label for="wb-bright-slider" data-i18n="wb.brightness">Brightness</label>
+                        <input id="wb-bright-slider" class="range-input" type="range" min="0" max="100" value="85">
+                        <span id="wb-bright-val" class="mono tabular slider-val">85%</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="toggle-row toggle-row-compact">
+                    <span class="toggle-title" data-i18n="wb.batteryAuto">Auto color by battery (20% steps)</span>
+                    <button id="wb-battery-color-toggle" class="switch" type="button" role="switch" aria-checked="false" data-i18n-aria="wb.batteryAuto" aria-label="Auto color by battery (20% steps)">
+                      <span class="switch-thumb" aria-hidden="true"></span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Bottom Full-Width Strip: Touchpad -->
+                <div class="wb-card wb-card-span-2">
+                  <div class="wb-card-head">
+                    <h3 class="wb-card-title" data-i18n="wb.touchpadTitle">Touchpad</h3>
+                    <span class="wb-caption" data-i18n="wb.touchpadHint">Single: Left click · Double: Right click</span>
+                  </div>
+                  <div class="touchpad-strip">
+                    <div class="toggle-row toggle-row-compact">
+                      <span class="toggle-title" data-i18n="wb.tpMouse">Use as mouse</span>
+                      <button id="wb-tp-mouse" class="switch" type="button" role="switch" aria-checked="true" data-i18n-aria="wb.tpMouse" aria-label="Use as mouse">
+                        <span class="switch-thumb" aria-hidden="true"></span>
+                      </button>
+                    </div>
+                    <div class="toggle-row toggle-row-compact">
+                      <span class="toggle-title" data-i18n="wb.tpTap">Tap to click</span>
+                      <button id="wb-tp-tap" class="switch" type="button" role="switch" aria-checked="true" data-i18n-aria="wb.tpTap" aria-label="Tap to click">
+                        <span class="switch-thumb" aria-hidden="true"></span>
+                      </button>
+                    </div>
+                    <div class="toggle-row toggle-row-compact touchpad-sens-box">
+                      <label for="wb-tp-sens" class="toggle-title" data-i18n="wb.sensitivity">Sensitivity</label>
+                      <input id="wb-tp-sens" class="range-input" type="range" min="0.5" max="3.0" step="0.1" value="1.5">
+                      <span id="wb-tp-sens-val" class="mono tabular slider-val">1.5×</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- PANEL 2: AUDIO & MIC -->
+            <div id="panel-audio" class="wb-panel" role="tabpanel" aria-labelledby="tab-audio" hidden>
+              <div class="wb-banner">
+                <span class="status-dot status-dot-accent" aria-hidden="true"></span>
+                <span id="wb-audio-banner-text">DualSense USB — Native Windows USB audio, built-in mic, and hardware DSP active.</span>
+              </div>
+
+              <div class="wb-grid-2">
+                <div class="wb-card">
+                  <div class="wb-card-head">
+                    <div>
+                      <h3 class="wb-card-title" data-i18n="wb.auxOutTitle">Audio Output (AUX)</h3>
+                      <p id="wb-aux-endpoint" class="wb-card-sub">DualSense Wireless Controller (USB Audio)</p>
+                    </div>
+                    <span class="status-pill status-pill-success" data-i18n="wb.auxConnected">AUX Connected</span>
+                  </div>
+
+                  <div class="control-sliders">
+                    <div class="slider-row">
+                      <label for="wb-aux-slider" data-i18n="wb.auxVol">AUX Headphone</label>
+                      <input id="wb-aux-slider" class="range-input" type="range" min="0" max="100" value="85">
+                      <span id="wb-aux-val" class="mono tabular slider-val">85%</span>
+                    </div>
+                    <div class="slider-row">
+                      <label for="wb-spk-slider" data-i18n="wb.spkVol">Internal Speaker</label>
+                      <input id="wb-spk-slider" class="range-input" type="range" min="0" max="100" value="60">
+                      <span id="wb-spk-val" class="mono tabular slider-val">60%</span>
+                    </div>
+                  </div>
+
+                  <div class="wb-field-group">
+                    <span class="wb-field-label" data-i18n="wb.outPathLabel">Output Routing</span>
+                    <div class="pill-group" role="radiogroup" data-i18n-aria="wb.outPathLabel" aria-label="Output Routing">
+                      <button class="pill-btn is-selected" type="button" role="radio" aria-checked="true" data-audio-path="Auto" data-i18n="wb.outAuto">Auto</button>
+                      <button class="pill-btn" type="button" role="radio" aria-checked="false" data-audio-path="Headphones" data-i18n="wb.outAux">3.5 mm AUX</button>
+                      <button class="pill-btn" type="button" role="radio" aria-checked="false" data-audio-path="Speaker" data-i18n="wb.outSpeaker">Speaker</button>
+                    </div>
+                  </div>
+
+                  <div id="wb-bt-audio-row" class="toggle-row" hidden>
+                    <div class="toggle-copy">
+                      <span class="toggle-title" data-i18n="wb.btAudioTitle">Bluetooth Wireless Audio</span>
+                      <span class="toggle-desc" data-i18n="wb.btAudioDesc">Streams Windows audio to the DS4 3.5 mm jack over Bluetooth</span>
+                    </div>
+                    <button id="wb-bt-audio-toggle" class="switch" type="button" role="switch" aria-checked="true" data-i18n-aria="wb.btAudioTitle" aria-label="Bluetooth Wireless Audio">
+                      <span class="switch-thumb" aria-hidden="true"></span>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="wb-card">
+                  <div class="wb-card-head">
+                    <div>
+                      <h3 class="wb-card-title" data-i18n="wb.micTitle">Microphone</h3>
+                      <p id="wb-mic-endpoint" class="wb-card-sub">Built-in mic array &amp; 3.5 mm AUX Mic</p>
+                    </div>
+                    <div class="mic-head-actions">
+                      <button id="wb-vu-pause" class="btn-mini" type="button" aria-pressed="false" data-i18n="wb.pause">Pause</button>
+                      <button id="wb-mic-mute" class="btn-mini" type="button" aria-pressed="false" data-i18n="wb.mute">Mute</button>
+                    </div>
+                  </div>
+
+                  <div class="vu-box">
+                    <div class="vu-header">
+                      <span class="wb-field-label" data-i18n="wb.micLevel">Mic Level</span>
+                      <span id="wb-vu-db" class="mono tabular">-18 dB</span>
+                    </div>
+                    <div class="vu-track" role="meter" data-i18n-aria="wb.micLevel" aria-label="Mic Level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="42" id="wb-vu-meter">
+                      <div id="wb-vu-fill" class="vu-fill"></div>
+                    </div>
+                  </div>
+
+                  <div class="control-sliders">
+                    <div class="slider-row">
+                      <label for="wb-mic-slider" data-i18n="wb.micGain">Mic Gain</label>
+                      <input id="wb-mic-slider" class="range-input" type="range" min="0" max="100" value="85">
+                      <span id="wb-mic-val" class="mono tabular slider-val">85%</span>
+                    </div>
+                  </div>
+
+                  <div id="wb-mic-src-section" class="wb-field-group">
+                    <span class="wb-field-label" data-i18n="wb.micSrcLabel">Mic Source</span>
+                    <div class="pill-group" role="radiogroup" data-i18n-aria="wb.micSrcLabel" aria-label="Mic Source">
+                      <button class="pill-btn is-selected" type="button" role="radio" aria-checked="true" data-mic-src="Auto" data-i18n="wb.micAuto">Auto</button>
+                      <button class="pill-btn" type="button" role="radio" aria-checked="false" data-mic-src="BuiltInMic" data-i18n="wb.micBuiltIn">Built-in</button>
+                      <button class="pill-btn" type="button" role="radio" aria-checked="false" data-mic-src="HeadsetMic" data-i18n="wb.micAux">AUX Mic</button>
+                    </div>
+                  </div>
+
+                  <div id="wb-mic-dsp-row" class="toggle-pair">
+                    <div class="toggle-row toggle-row-compact">
+                      <span class="toggle-title" data-i18n="wb.echoCancel">Echo Cancel</span>
+                      <button class="switch" type="button" role="switch" aria-checked="true" data-i18n-aria="wb.echoCancel" aria-label="Echo Cancel">
+                        <span class="switch-thumb" aria-hidden="true"></span>
+                      </button>
+                    </div>
+                    <div class="toggle-row toggle-row-compact">
+                      <span class="toggle-title" data-i18n="wb.noiseCancel">Noise Cancel</span>
+                      <button class="switch" type="button" role="switch" aria-checked="true" data-i18n-aria="wb.noiseCancel" aria-label="Noise Cancel">
+                        <span class="switch-thumb" aria-hidden="true"></span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div id="wb-bt-mic-note" class="wb-info-note" hidden>
+                    <div class="wb-info-head">
+                      <span class="toggle-title" data-i18n="wb.btMicTitle">Bluetooth Microphone</span>
+                      <span class="version-pill" data-i18n="wb.btMicBadge">Not supported</span>
+                    </div>
+                    <p class="wb-caption" data-i18n="wb.btMicDesc">Windows Bluetooth HID cannot carry DS4 microphone audio. Connect over USB to use a headset mic.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- PANEL 3: DUALSENSE (PS5) -->
+            <div id="panel-dualsense" class="wb-panel" role="tabpanel" aria-labelledby="tab-dualsense" hidden>
+              <div class="wb-grid-2">
+                <div class="wb-card">
+                  <div class="wb-card-head">
+                    <h3 class="wb-card-title" data-i18n="wb.triggersTitle">Adaptive Triggers (L2 / R2)</h3>
+                    <span id="wb-trigger-strength-badge" class="accent-badge mono tabular">Strength 70%</span>
+                  </div>
+
+                  <div class="pill-group" role="radiogroup" data-i18n-aria="wb.triggersTitle" aria-label="Adaptive Triggers">
+                    <button class="pill-btn" type="button" role="radio" aria-checked="false" data-trigger="Off" data-i18n="wb.triggerModes.Off">Off</button>
+                    <button class="pill-btn" type="button" role="radio" aria-checked="false" data-trigger="Resistance" data-i18n="wb.triggerModes.Resistance">Resistance</button>
+                    <button class="pill-btn is-selected" type="button" role="radio" aria-checked="true" data-trigger="Weapon" data-i18n="wb.triggerModes.Weapon">Weapon</button>
+                    <button class="pill-btn" type="button" role="radio" aria-checked="false" data-trigger="Vibration" data-i18n="wb.triggerModes.Vibration">Vibration</button>
+                    <button class="pill-btn" type="button" role="radio" aria-checked="false" data-trigger="Bow" data-i18n="wb.triggerModes.Bow">Bow</button>
+                  </div>
+
+                  <div class="trigger-graph-box">
+                    <div class="trigger-graph-meta">
+                      <span id="wb-trigger-desc" class="wb-caption">Weapon: crisp break wall followed by trigger release</span>
+                      <span id="wb-trigger-force" class="mono tabular">Force: 0%</span>
+                    </div>
+                    <svg class="trigger-svg" viewBox="0 0 280 92" width="280" height="92" aria-hidden="true">
+                      <line x1="0" y1="78" x2="280" y2="78" class="graph-grid"/>
+                      <line x1="0" y1="44" x2="280" y2="44" class="graph-grid graph-grid-dashed"/>
+                      <line x1="0" y1="12" x2="280" y2="12" class="graph-grid"/>
+                      <path id="trigger-curve-area" d="" class="graph-area"/>
+                      <path id="trigger-curve-line" d="" class="graph-line"/>
+                      <line id="trigger-pull-line" x1="0" y1="8" x2="0" y2="82" class="graph-cursor"/>
+                      <circle id="trigger-pull-dot" cx="0" cy="78" r="4.5" class="graph-dot"/>
+                    </svg>
+                    <div class="slider-row">
+                      <label for="wb-trigger-pull" data-i18n="wb.pullTrigger">Pull Trigger</label>
+                      <input id="wb-trigger-pull" class="range-input" type="range" min="0" max="100" value="38">
+                      <span id="wb-trigger-pull-val" class="mono tabular slider-val">38%</span>
+                    </div>
+                  </div>
+
+                  <div class="slider-row">
+                    <label for="wb-trigger-str" data-i18n="wb.triggerStrength">Trigger Strength</label>
+                    <input id="wb-trigger-str" class="range-input" type="range" min="10" max="100" value="70">
+                    <span id="wb-trigger-str-val" class="mono tabular slider-val">70%</span>
+                  </div>
+                </div>
+
+                <div class="wb-stack">
+                  <div class="wb-card">
+                    <div class="wb-card-head">
+                      <h3 class="wb-card-title" data-i18n="wb.pledTitle">Player &amp; Mute LED</h3>
+                      <div id="wb-pled-preview" class="pled-dots" aria-hidden="true">
+                        <span class="pled-dot"></span>
+                        <span class="pled-dot"></span>
+                        <span class="pled-dot is-on"></span>
+                        <span class="pled-dot"></span>
+                        <span class="pled-dot"></span>
+                      </div>
+                    </div>
+                    <div class="pill-group" role="radiogroup" data-i18n-aria="wb.pledTitle" aria-label="Player LED count">
+                      <button class="pill-btn" type="button" role="radio" aria-checked="false" data-pled="0" data-i18n="wb.triggerModes.Off">Off</button>
+                      <button class="pill-btn is-selected" type="button" role="radio" aria-checked="true" data-pled="1">1</button>
+                      <button class="pill-btn" type="button" role="radio" aria-checked="false" data-pled="2">2</button>
+                      <button class="pill-btn" type="button" role="radio" aria-checked="false" data-pled="3">3</button>
+                      <button class="pill-btn" type="button" role="radio" aria-checked="false" data-pled="4">4</button>
+                      <button class="pill-btn" type="button" role="radio" aria-checked="false" data-pled="5">5</button>
+                    </div>
+                  </div>
+
+                  <div class="wb-card">
+                    <h3 class="wb-card-title" data-i18n="wb.hapticTitle">Haptic Rumble</h3>
+                    <div class="mode-stack" role="radiogroup" data-i18n-aria="wb.hapticTitle" aria-label="Haptic Rumble">
+                      <button class="mode-card" type="button" role="radio" aria-checked="true" data-haptic="Accurate">
+                        <span class="mode-title" data-i18n="wb.hapticAccurate">Accurate (Recommended)</span>
+                        <span class="mode-desc" data-i18n="wb.hapticAccurateDesc">Deep, natural haptic feedback for DualSense actuators</span>
+                      </button>
+                      <button class="mode-card" type="button" role="radio" aria-checked="false" data-haptic="Legacy">
+                        <span class="mode-title" data-i18n="wb.hapticLegacy">Legacy (Sharp)</span>
+                        <span class="mode-desc" data-i18n="wb.hapticLegacyDesc">Firm, classic DS4-style vibration response</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- PANEL 4: ANALOG & TEST -->
+            <div id="panel-test" class="wb-panel" role="tabpanel" aria-labelledby="tab-test" hidden>
+              <div class="wb-grid-2">
+                <div class="wb-card">
+                  <div class="wb-card-head">
+                    <h3 class="wb-card-title" data-i18n="wb.stickTitle">Left Stick &amp; Deadzone</h3>
+                    <span id="wb-stick-coords" class="mono tabular wb-caption" aria-live="polite">X: +0.00  Y: +0.00</span>
+                  </div>
+
+                  <div class="stick-demo-wrap">
+                    <div id="stick-pad" class="stick-pad" tabindex="0" role="application" data-i18n-aria="a11y.stickPad" aria-label="Left stick test area. Use the arrow keys to move the stick." aria-describedby="wb-stick-coords">
+                      <div class="stick-axis-x" aria-hidden="true"></div>
+                      <div class="stick-axis-y" aria-hidden="true"></div>
+                      <div id="stick-deadzone" class="stick-deadzone" aria-hidden="true"></div>
+                      <div id="stick-raw-dot" class="stick-raw-dot" aria-hidden="true"></div>
+                      <div id="stick-out-dot" class="stick-out-dot" aria-hidden="true"></div>
+                    </div>
+                    <div class="stick-keyboard-controls">
+                      <button id="stick-nudge-drift" class="btn-mini" type="button" data-i18n="wb.driftBtn">Simulate Drift</button>
+                      <button id="stick-reset" class="btn-mini" type="button" data-i18n="wb.centerBtn">Center</button>
+                    </div>
+                  </div>
+
+                  <div class="slider-row">
+                    <label for="wb-dz-slider" data-i18n="wb.deadzone">Deadzone</label>
+                    <input id="wb-dz-slider" class="range-input" type="range" min="0" max="40" value="12">
+                    <span id="wb-dz-val" class="mono tabular slider-val">12%</span>
+                  </div>
+                </div>
+
+                <div class="wb-card">
+                  <h3 class="wb-card-title" data-i18n="wb.btnTestTitle">Trigger &amp; Button Test</h3>
+                  <p class="wb-caption" data-i18n="wb.btnTestHint">Every pressed button lights up live. Click chips below to test.</p>
+
+                  <div class="chip-grid" role="group" data-i18n-aria="wb.btnTestTitle" aria-label="Button test chips">
+                    <button class="test-chip" type="button" aria-pressed="false" data-i18n-aria="a11y.face.cross" aria-label="Cross"><span aria-hidden="true">✕</span></button>
+                    <button class="test-chip" type="button" aria-pressed="false" data-i18n-aria="a11y.face.circle" aria-label="Circle"><span aria-hidden="true">○</span></button>
+                    <button class="test-chip" type="button" aria-pressed="false" data-i18n-aria="a11y.face.square" aria-label="Square"><span aria-hidden="true">□</span></button>
+                    <button class="test-chip" type="button" aria-pressed="false" data-i18n-aria="a11y.face.triangle" aria-label="Triangle"><span aria-hidden="true">△</span></button>
+                    <button class="test-chip" type="button" aria-pressed="false">L1</button>
+                    <button class="test-chip" type="button" aria-pressed="false">R1</button>
+                    <button class="test-chip" type="button" aria-pressed="false">L3</button>
+                    <button class="test-chip" type="button" aria-pressed="false">R3</button>
+                    <button class="test-chip" type="button" aria-pressed="false">Share</button>
+                    <button class="test-chip" type="button" aria-pressed="false">Options</button>
+                    <button class="test-chip" type="button" aria-pressed="false">PS</button>
+                    <button class="test-chip" type="button" aria-pressed="false">Touchpad</button>
+                    <button id="wb-chip-mute" class="test-chip" type="button" aria-pressed="false">Mute</button>
+                  </div>
+
+                  <div class="rumble-test-bar">
+                    <span class="wb-field-label" data-i18n="wb.btShortcutLabel">Bluetooth Shortcut</span>
+                    <span class="kbd-combo"><kbd>Options</kbd> + <kbd>PS</kbd></span>
+                    <span class="wb-caption" data-i18n="wb.btShortcutDesc">Powers off controller immediately</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- PANEL 5: SETTINGS -->
+            <div id="panel-settings" class="wb-panel" role="tabpanel" aria-labelledby="tab-settings" hidden>
+              <div class="wb-grid-2">
+                <div class="wb-card">
+                  <h3 class="wb-card-title" data-i18n="wb.appBehaviorTitle">App Behavior</h3>
+                  <div class="wb-stack-sm">
+                    <div class="toggle-row">
+                      <div class="toggle-copy">
+                        <span class="toggle-title" data-i18n="wb.minToTray">Minimize to system tray on close</span>
+                        <span class="toggle-desc" data-i18n="wb.minToTrayDesc">Keeps running quietly in the background when closed</span>
+                      </div>
+                      <button class="switch" type="button" role="switch" aria-checked="true" data-i18n-aria="wb.minToTray" aria-label="Minimize to system tray on close">
+                        <span class="switch-thumb" aria-hidden="true"></span>
+                      </button>
+                    </div>
+                    <div class="toggle-row">
+                      <div class="toggle-copy">
+                        <span class="toggle-title" data-i18n="wb.startMin">Start minimized in system tray</span>
+                        <span class="toggle-desc" data-i18n="wb.startMinDesc">Launches silently in the background without showing a window</span>
+                      </div>
+                      <button class="switch" type="button" role="switch" aria-checked="false" data-i18n-aria="wb.startMin" aria-label="Start minimized in system tray">
+                        <span class="switch-thumb" aria-hidden="true"></span>
+                      </button>
+                    </div>
+                    <div class="toggle-row">
+                      <div class="toggle-copy">
+                        <span class="toggle-title" data-i18n="wb.runStartup">Launch at Windows startup</span>
+                        <span class="toggle-desc" data-i18n="wb.runStartupDesc">Starts DS Hub automatically when Windows boots</span>
+                      </div>
+                      <button class="switch" type="button" role="switch" aria-checked="false" data-i18n-aria="wb.runStartup" aria-label="Launch at Windows startup">
+                        <span class="switch-thumb" aria-hidden="true"></span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="wb-card">
+                  <h3 class="wb-card-title" data-i18n="wb.audioAutoTitle">Audio Quick Switch &amp; Automation</h3>
+                  <div class="wb-stack-sm">
+                    <div class="toggle-row">
+                      <div class="toggle-copy">
+                        <span class="toggle-title" data-i18n="wb.autoUsb">Switch to controller audio on USB connect</span>
+                        <span class="toggle-desc" data-i18n="wb.autoUsbDesc">Updates the default Windows audio device when plugged in</span>
+                      </div>
+                      <button class="switch" type="button" role="switch" aria-checked="false" data-i18n-aria="wb.autoUsb" aria-label="Switch to controller audio on USB connect">
+                        <span class="switch-thumb" aria-hidden="true"></span>
+                      </button>
+                    </div>
+                    <div class="toggle-row">
+                      <div class="toggle-copy">
+                        <span class="toggle-title" data-i18n="wb.autoAux">Switch output when 3.5 mm AUX is plugged in</span>
+                        <span class="toggle-desc" data-i18n="wb.autoAuxDesc">Routes audio automatically when headphones connect</span>
+                      </div>
+                      <button class="switch" type="button" role="switch" aria-checked="false" data-i18n-aria="wb.autoAux" aria-label="Switch output when 3.5 mm AUX is plugged in">
+                        <span class="switch-thumb" aria-hidden="true"></span>
+                      </button>
+                    </div>
+                    <div class="toggle-row">
+                      <div class="toggle-copy">
+                        <span class="toggle-title" data-i18n="wb.autoRestore">Restore PC audio on disconnect</span>
+                        <span class="toggle-desc" data-i18n="wb.autoRestoreDesc">Switches back to your previous speakers when unplugged</span>
+                      </div>
+                      <button class="switch" type="button" role="switch" aria-checked="true" data-i18n-aria="wb.autoRestore" aria-label="Restore PC audio on disconnect">
+                        <span class="switch-thumb" aria-hidden="true"></span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FEATURES GRID -->
+    <section id="ozellikler" class="section" aria-labelledby="features-heading">
+      <div class="container">
+        <div class="section-header">
+          <p class="eyebrow-label" data-i18n="features.eyebrow">Features</p>
+          <h2 id="features-heading" class="section-title" data-i18n="features.title">Everything you need, nothing in the way</h2>
+          <p class="section-lead" data-i18n="features.lead">DS Hub brings the full capabilities of PlayStation hardware directly to Windows without heavy background bloat.</p>
+        </div>
+
+        <div class="feature-grid">
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="7.5" height="7.5" rx="2"/>
+                <rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/>
+                <rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/>
+                <rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/>
+              </svg>
+            </div>
+            <h3 data-i18n="features.cards.0.title">Up to 4 Controllers at Once</h3>
+            <p data-i18n="features.cards.0.desc">DualShock 4 (v1/v2), DualSense, DualSense Edge, and Sony Wireless Adaptor. Only connected controllers appear dynamically, each with independent settings.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/>
+              </svg>
+            </div>
+            <h3 data-i18n="features.cards.1.title">Bluetooth 3.5 mm AUX Audio</h3>
+            <p data-i18n="features.cards.1.desc">Built-in SBC encoder streams Windows audio to the DS4 headphone jack over Bluetooth via VB-CABLE. Native USB audio works out of the box on DS4 v2 and DualSense.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8Z"/>
+              </svg>
+            </div>
+            <h3 data-i18n="features.cards.2.title">DualSense Adaptive Triggers</h3>
+            <p data-i18n="features.cards.2.desc">Resistance, Weapon, Vibration, and Bow modes for L2 and R2. Configure 5-dot player LEDs, Mute LED, and Accurate/Legacy haptics in real time.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3m8 0h3a2 2 0 0 0 2-2v-3"/>
+                <circle cx="12" cy="12" r="2.5"/>
+              </svg>
+            </div>
+            <h3 data-i18n="features.cards.3.title">Xbox 360 &amp; Native DS4 Output</h3>
+            <p data-i18n="features.cards.3.desc">Switch between XInput (Xbox 360) and native DualShock 4 virtual modes in one click for seamless compatibility across classic and modern PC games.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="16" rx="3"/>
+                <path d="M3 14h18"/>
+                <path d="M12 14v6"/>
+              </svg>
+            </div>
+            <h3 data-i18n="features.cards.4.title">Touchpad Mouse &amp; Profiles</h3>
+            <p data-i18n="features.cards.4.desc">Turn the touchpad into a Windows mouse with single/double-tap click. Switch effortlessly between FPS, Racing, Story (PS), and Battery Saver profiles.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2v4m0 12v4M4.93 4.93l2.83 2.83m8.48 8.48 2.83 2.83M2 12h4m12 0h4M4.93 19.07l2.83-2.83m8.48-8.48 2.83-2.83"/>
+              </svg>
+            </div>
+            <h3 data-i18n="features.cards.5.title">Audio Automation &amp; System Tray</h3>
+            <p data-i18n="features.cards.5.desc">Automatically switches Windows audio when USB or 3.5 mm headphones connect, and restores your PC speakers the moment the controller disconnects.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- INSTALLATION & DOWNLOAD -->
+    <section id="kurulum" class="section" aria-labelledby="install-heading">
+      <div class="container">
+        <div class="install-layout">
+          <div class="install-steps-col">
+            <p class="eyebrow-label" data-i18n="install.eyebrow">Setup</p>
+            <h2 id="install-heading" class="section-title" data-i18n="install.title">Ready to play in two steps</h2>
+            <p class="section-lead" data-i18n="install.lead">Install DS Hub or run it directly without installing.</p>
+
+            <ol class="steps-list">
+              <li class="step-item">
+                <span class="step-num mono tabular" aria-hidden="true">01</span>
+                <div class="step-body">
+                  <h3 data-i18n="install.step1Title">Run DSHub.exe</h3>
+                  <p data-i18n-html="install.step1Desc">The setup window appears on first launch. Choose to install with desktop and startup shortcuts, or pick <strong>Run Portable</strong> to launch right away.</p>
+                </div>
+              </li>
+              <li class="step-item">
+                <span class="step-num mono tabular" aria-hidden="true">02</span>
+                <div class="step-body">
+                  <h3 data-i18n="install.step2Title">Approve driver setup and connect your controller</h3>
+                  <p data-i18n-html="install.step2Desc">On first launch DS Hub automatically installs the bundled <strong>ViGEmBus</strong> virtual controller driver (one UAC prompt). Plug in over USB or pair via Bluetooth — for optional DS4 Bluetooth 3.5&nbsp;mm AUX audio, open the official <strong>VB-CABLE</strong> link under <strong>Audio &amp; Mic</strong>.</p>
+                </div>
+              </li>
+            </ol>
+          </div>
+
+          <aside id="indir" class="download-shell" data-i18n-aria="a11y.downloadCard" aria-label="Download">
+            <div class="download-card">
+              <div class="download-head">
+                <div>
+                  <span class="eyebrow-label" data-i18n="install.cardEyebrow">Windows</span>
+                  <h3 class="download-title">DS Hub <span id="release-version" class="release-version mono" hidden></span></h3>
+                </div>
+                <span class="status-pill status-pill-success">Windows 10 / 11</span>
+              </div>
+
+              <div class="checksum-box">
+                <div class="checksum-head">
+                  <span class="wb-field-label" data-i18n="install.shaTitle">SHA-256 Verification</span>
+                  <button id="copy-sha-btn" class="copy-btn" type="button" data-copy="02f96db8b3effe4eed39bb89ef324da978f9fb27f3f383969f289bd09fa0529f">
+                    <span class="icon-swap copy-icon-swap" aria-hidden="true">
+                      <svg class="icon-copy" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="9" y="9" width="13" height="13" rx="2"/>
+                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                      </svg>
+                      <svg class="icon-check" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M20 6 9 17l-5-5"/>
+                      </svg>
+                    </span>
+                    <span class="copy-label" data-i18n="install.copy">Copy</span>
+                    <span class="sr-only"> (SHA-256)</span>
+                  </button>
+                </div>
+                <code id="sha-code" class="checksum-code mono" data-sha-fallback="02f96db8b3effe4eed39bb89ef324da978f9fb27f3f383969f289bd09fa0529f">02f96db8b3effe4eed39bb89ef324da978f9fb27f3f383969f289bd09fa0529f</code>
+              </div>
+
+              <div class="download-actions">
+                <a id="download-main" class="btn btn-primary btn-full btn-with-icon-start" href="/downloads/DSHub.exe" download="DSHub.exe">
+                  <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 3v12"/>
+                    <path d="m7 10 5 5 5-5"/>
+                    <path d="M5 20h14"/>
+                  </svg>
+                  <span data-i18n="install.downloadExe">Download DSHub.exe</span>
+                </a>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p class="footer-brand">
+        <strong>DS Hub</strong> — <span data-i18n="footer.tagline">PlayStation Controller Manager for Windows</span>
+      </p>
+      <div class="footer-langs" role="group" data-i18n-aria="a11y.langLabel" aria-label="Select language">
+        <button type="button" class="footer-lang-btn" data-lang-btn="en">English</button>
+        <span aria-hidden="true" class="lang-sep">·</span>
+        <button type="button" class="footer-lang-btn" data-lang-btn="tr">Türkçe</button>
+        <span aria-hidden="true" class="lang-sep">·</span>
+        <button type="button" class="footer-lang-btn" data-lang-btn="de">Deutsch</button>
+        <span aria-hidden="true" class="lang-sep">·</span>
+        <button type="button" class="footer-lang-btn" data-lang-btn="es">Español</button>
+        <span aria-hidden="true" class="lang-sep">·</span>
+        <button type="button" class="footer-lang-btn" data-lang-btn="ja">日本語</button>
+      </div>
+      <div class="footer-links">
+        <a href="/downloads/DSHub.exe" download="DSHub.exe" data-i18n="footer.download">Download</a>
+        <a href="https://github.com/motorhan/ds-hub" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://orhanunal.com.tr" target="_blank" rel="noopener noreferrer">orhanunal.com.tr</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/i18n.js?v=9" defer></script>
+  <script src="/app.js?v=8" defer></script>
+</body>
+</html>

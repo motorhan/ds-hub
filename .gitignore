@@ -2,6 +2,10 @@
 bin/
 obj/
 publish/
+*.pdb
+*.nupkg
+*.snupkg
+TestResults/
 
 # IDE & user files
 .vs/
@@ -12,8 +16,20 @@ publish/
 *.userosscache
 *.sln.docstates
 *.log
+*.tmp
 
-# Local agent tooling & site
+# OS files
+Thumbs.db
+.DS_Store
+desktop.ini
+
+# Secrets / local environment
+.env
+.env.*
+
+# Local agent tooling
 .agents/
 skills-lock.json
-website/
+
+# Website: tracked, but never commit the binaries served from /downloads/
+website/downloads/

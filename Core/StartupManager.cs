@@ -1,3 +1,4 @@
+using System.IO;
 using Microsoft.Win32;
 
 namespace DS4Hub.Core;
@@ -13,7 +14,22 @@ public static class StartupManager
         try
         {
             using var key = Registry.CurrentUser.OpenSubKey(RunKeyPath, writable: false);
-            return key?.GetValue(AppKeyName) is string val && !string.IsNullOrWhiteSpace(val);
+            if (key?.GetValue(AppKeyName) is not string val || string.IsNullOrWhiteSpace(val))
+                return false;
+
+            string trimmed = val.Trim();
+            string exePath;
+            if (trimmed.StartsWith('"'))
+            {
+                int endQuote = trimmed.IndexOf('"', 1);
+                exePath = endQuote > 1 ? trimmed[1..endQuote] : trimmed.Trim('"');
+            }
+            else
+            {
+                int space = trimmed.IndexOf(' ');
+                exePath = space > 0 ? trimmed[..space] : trimmed;
+            }
+            return File.Exists(exePath);
         }
         catch
         {

@@ -62,7 +62,8 @@ public sealed class ControllerAudioManager : IDisposable
     private Task? _micTask;
     private volatile bool _listenBack;
     private volatile float _micPeak;
-    private volatile bool _isPlayingTestTone;
+    private int _isPlayingTestTone;
+    private Task? _micPrevTask;
 
     public bool IsListenBackEnabled
     {
@@ -243,15 +244,25 @@ public sealed class ControllerAudioManager : IDisposable
     public void SyncPlaybackVolume(int volumePercent, bool unmuteIfAudible = true)
     {
         string id;
-        lock (_sync) id = _cached.PlaybackId;
-        if (string.IsNullOrEmpty(id))
+        string vcId;
+        lock (_sync)
         {
-            id = RefreshEndpoints().PlaybackId;
-            if (string.IsNullOrEmpty(id)) return;
+            id = _cached.PlaybackId;
+            vcId = _cached.VirtualCablePlaybackId;
+        }
+        if (string.IsNullOrEmpty(id) && string.IsNullOrEmpty(vcId))
+        {
+            var snap = RefreshEndpoints();
+            id = snap.PlaybackId;
+            vcId = snap.VirtualCablePlaybackId;
         }
 
-        ApplyEndpointVolume(id, Math.Clamp(volumePercent / 100f, 0f, 1f),
-            setMute: unmuteIfAudible && volumePercent > 0 ? false : null);
+        float vol = Math.Clamp(volumePercent / 100f, 0f, 1f);
+        bool? mute = unmuteIfAudible && volumePercent > 0 ? false : null;
+        if (!string.IsNullOrEmpty(id))
+            ApplyEndpointVolume(id, vol, setMute: mute);
+        else if (!string.IsNullOrEmpty(vcId))
+            ApplyEndpointVolume(vcId, vol, setMute: mute);
     }
 
     public void SyncCaptureVolumeAndMute(int volumePercent, bool muted)
@@ -269,8 +280,7 @@ public sealed class ControllerAudioManager : IDisposable
 
     public void PlayAuxStereoTestAsync()
     {
-        if (_isPlayingTestTone) return;
-        _isPlayingTestTone = true;
+        if (Interlocked.Exchange(ref _isPlayingTestTone, 1) != 0) return;
 
         Task.Run(() =>
         {
@@ -283,13 +293,22 @@ public sealed class ControllerAudioManager : IDisposable
             catch { }
             finally
             {
-                _isPlayingTestTone = false;
+                Interlocked.Exchange(ref _isPlayingTestTone, 0);
             }
         });
     }
 
     public void StartMicMonitor()
     {
+        Task? prevTask;
+        lock (_micLock)
+        {
+            if (_micTask is { IsCompleted: false }) return;
+            prevTask = _micPrevTask;
+        }
+        // Wait for any stopping previous monitor to release WinMM handles before opening again
+        try { prevTask?.Wait(1000); } catch { }
+
         lock (_micLock)
         {
             if (_micTask is { IsCompleted: false }) return;
@@ -316,9 +335,10 @@ public sealed class ControllerAudioManager : IDisposable
             task = _micTask;
             _micCts = null;
             _micTask = null;
+            if (task != null) _micPrevTask = task;
         }
         try { cts?.Cancel(); } catch { }
-        try { task?.Wait(500); } catch { }
+        try { task?.Wait(1200); } catch { }
         try { cts?.Dispose(); } catch { }
         _micPeak = 0f;
     }
@@ -327,7 +347,7 @@ public sealed class ControllerAudioManager : IDisposable
     {
         try
         {
-            Process.Start(new ProcessStartInfo("ms-settings:sound") { UseShellExecute = true });
+            Process.Start(new ProcessStartInfo("ms-settings:sound") { UseShellExecute = true })?.Dispose();
         }
         catch { }
     }
@@ -391,7 +411,7 @@ public sealed class ControllerAudioManager : IDisposable
     {
         try
         {
-            Process.Start(new ProcessStartInfo("https://vb-audio.com/Cable/") { UseShellExecute = true });
+            Process.Start(new ProcessStartInfo("https://vb-audio.com/Cable/") { UseShellExecute = true })?.Dispose();
         }
         catch { }
     }
@@ -415,8 +435,14 @@ public sealed class ControllerAudioManager : IDisposable
                 {
                     lock (_sync)
                     {
-                        if (flow == AudioFlow.Render) _savedPlaybackId = curId;
-                        else _savedCaptureId = curId;
+                        // Never overwrite the saved PC endpoint with one of our own controller/virtual-cable endpoints
+                        bool isOwnRender = curId.Equals(_cached.PlaybackId, StringComparison.OrdinalIgnoreCase) ||
+                                           curId.Equals(_cached.VirtualCablePlaybackId, StringComparison.OrdinalIgnoreCase);
+                        bool isOwnCapture = curId.Equals(_cached.CaptureId, StringComparison.OrdinalIgnoreCase) ||
+                                            curId.Equals(_cached.VirtualCableCaptureId, StringComparison.OrdinalIgnoreCase);
+
+                        if (flow == AudioFlow.Render && !isOwnRender) _savedPlaybackId = curId;
+                        else if (flow == AudioFlow.Capture && !isOwnCapture) _savedCaptureId = curId;
                     }
                 }
             }
@@ -856,7 +882,14 @@ public sealed class ControllerAudioManager : IDisposable
         if (waveOutOpen(out IntPtr hOut, waveOutDevId, ref fmt, IntPtr.Zero, IntPtr.Zero, 0) != 0)
             return;
 
+        // WinMM keeps the LPWAVEHDR pointer and writes WHDR_DONE asynchronously, so the header must live
+        // in unmanaged memory (not on the stack) and the PCM buffer must stay pinned until the device has
+        // been reset and the header unprepared.
+        const uint WHDR_DONE = 0x00000001;
+        int hdrSize = Marshal.SizeOf<WAVEHDR>();
         GCHandle pin = GCHandle.Alloc(pcm, GCHandleType.Pinned);
+        IntPtr hdrPtr = Marshal.AllocHGlobal(hdrSize);
+        bool prepared = false;
         try
         {
             var hdr = new WAVEHDR
@@ -864,19 +897,34 @@ public sealed class ControllerAudioManager : IDisposable
                 lpData = pin.AddrOfPinnedObject(),
                 dwBufferLength = (uint)(pcm.Length * sizeof(short))
             };
-            int hdrSize = Marshal.SizeOf<WAVEHDR>();
-            if (waveOutPrepareHeader(hOut, ref hdr, (uint)hdrSize) == 0)
+            Marshal.StructureToPtr(hdr, hdrPtr, false);
+
+            if (waveOutPrepareHeaderPtr(hOut, hdrPtr, (uint)hdrSize) == 0)
             {
-                waveOutWrite(hOut, ref hdr, (uint)hdrSize);
-                Thread.Sleep(totalMs + 120);
-                waveOutUnprepareHeader(hOut, ref hdr, (uint)hdrSize);
+                prepared = true;
+                if (waveOutWritePtr(hOut, hdrPtr, (uint)hdrSize) == 0)
+                {
+                    var deadline = Environment.TickCount64 + totalMs + 1500;
+                    while (Environment.TickCount64 < deadline)
+                    {
+                        var cur = Marshal.PtrToStructure<WAVEHDR>(hdrPtr);
+                        if ((cur.dwFlags & WHDR_DONE) != 0) break;
+                        Thread.Sleep(20);
+                    }
+                }
             }
         }
         finally
         {
+            // Stop playback first so WinMM releases the buffer, then unprepare, close and only then free memory.
+            try { waveOutReset(hOut); } catch { }
+            if (prepared)
+            {
+                try { waveOutUnprepareHeaderPtr(hOut, hdrPtr, (uint)hdrSize); } catch { }
+            }
+            try { waveOutClose(hOut); } catch { }
+            Marshal.FreeHGlobal(hdrPtr);
             pin.Free();
-            waveOutReset(hOut);
-            waveOutClose(hOut);
         }
     }
 
@@ -918,8 +966,9 @@ public sealed class ControllerAudioManager : IDisposable
                     dwBufferLength = (uint)inBuffers[i].Length
                 };
                 Marshal.StructureToPtr(hdr, inHdrPtrs[i], false);
-                waveInPrepareHeader(hIn, inHdrPtrs[i], (uint)hdrSize);
-                waveInAddBuffer(hIn, inHdrPtrs[i], (uint)hdrSize);
+                if (waveInPrepareHeader(hIn, inHdrPtrs[i], (uint)hdrSize) != 0 ||
+                    waveInAddBuffer(hIn, inHdrPtrs[i], (uint)hdrSize) != 0)
+                    return;
 
                 outBuffers[i] = new byte[chunkSamples * 2];
                 outPins[i] = GCHandle.Alloc(outBuffers[i], GCHandleType.Pinned);
@@ -932,8 +981,10 @@ public sealed class ControllerAudioManager : IDisposable
                 Marshal.StructureToPtr(ohdr, outHdrPtrs[i], false);
             }
 
-            waveInStart(hIn);
+            if (waveInStart(hIn) != 0)
+                return;
 
+            const uint WHDR_INQUEUE = 0x00000010;
             while (!ct.IsCancellationRequested)
             {
                 bool anyReady = false;
@@ -963,11 +1014,15 @@ public sealed class ControllerAudioManager : IDisposable
                             if (hOut != IntPtr.Zero)
                             {
                                 int slot = outSlot++ % bufCount;
-                                Buffer.BlockCopy(inBuffers[i], 0, outBuffers[slot], 0, bytesRecorded);
                                 var ohdr = Marshal.PtrToStructure<WAVEHDR>(outHdrPtrs[slot]);
-                                ohdr.dwBufferLength = (uint)bytesRecorded;
-                                Marshal.StructureToPtr(ohdr, outHdrPtrs[slot], false);
-                                waveOutWritePtr(hOut, outHdrPtrs[slot], (uint)hdrSize);
+                                // Never overwrite an output buffer that WinMM is still playing
+                                if ((ohdr.dwFlags & WHDR_INQUEUE) == 0)
+                                {
+                                    Buffer.BlockCopy(inBuffers[i], 0, outBuffers[slot], 0, bytesRecorded);
+                                    ohdr.dwBufferLength = (uint)bytesRecorded;
+                                    Marshal.StructureToPtr(ohdr, outHdrPtrs[slot], false);
+                                    waveOutWritePtr(hOut, outHdrPtrs[slot], (uint)hdrSize);
+                                }
                             }
                         }
                         else if (hOut != IntPtr.Zero)
@@ -976,7 +1031,9 @@ public sealed class ControllerAudioManager : IDisposable
                         }
                     }
 
-                    waveInAddBuffer(hIn, inHdrPtrs[i], (uint)hdrSize);
+                    // Exit cleanly if the USB controller was unplugged while monitoring
+                    if (waveInAddBuffer(hIn, inHdrPtrs[i], (uint)hdrSize) != 0)
+                        return;
                 }
 
                 if (!anyReady) Thread.Sleep(10);

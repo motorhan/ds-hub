@@ -12,6 +12,7 @@ public partial class UpdateWindow : Window
     private readonly AppUpdateInfo _info;
     private CancellationTokenSource? _downloadCts;
     private bool _isDownloading;
+    private bool _isClosed;
 
     public bool UpdateLaunched { get; private set; }
 
@@ -19,7 +20,7 @@ public partial class UpdateWindow : Window
     {
         _info = info;
         InitializeComponent();
-        SourceInitialized += (_, _) => EnableWindows11DarkTitleBar();
+        SourceInitialized += (_, _) => WindowChrome11.ApplyDarkTitleBar(this);
 
         CurrentVerText.Text = AppUpdater.FormatVersion(info.CurrentVersion);
         LatestVerText.Text = AppUpdater.FormatVersion(info.LatestVersion);
@@ -31,12 +32,43 @@ public partial class UpdateWindow : Window
         if (string.IsNullOrWhiteSpace(info.DownloadUrl))
             UpdateNowBtn.IsEnabled = false;
 
-        Closing += (_, _) => _downloadCts?.Cancel();
+        Closing += (_, _) =>
+        {
+            _isClosed = true;
+            try { _downloadCts?.Cancel(); } catch { }
+        };
+    }
+
+    private void CloseWithResult(bool result)
+    {
+        if (_isClosed) return;
+        _isClosed = true;
+        try { DialogResult = result; }
+        catch (InvalidOperationException) { }
+        Close();
     }
 
     private async void UpdateNowBtn_Click(object sender, RoutedEventArgs e)
     {
-        if (_isDownloading) return;
+        try
+        {
+            await RunUpdateAsync();
+        }
+        catch (Exception ex)
+        {
+            // async void must never let an exception escape (would crash the app)
+            _isDownloading = false;
+            if (_isClosed) return;
+            StatusText.Foreground = (WpfBrush)FindResource("DangerBrush");
+            StatusText.Text = ex.Message;
+            UpdateNowBtn.IsEnabled = !string.IsNullOrWhiteSpace(_info.DownloadUrl);
+            OpenBrowserBtn.IsEnabled = true;
+        }
+    }
+
+    private async Task RunUpdateAsync()
+    {
+        if (_isDownloading || _isClosed) return;
         _isDownloading = true;
         UpdateNowBtn.IsEnabled = false;
         OpenBrowserBtn.IsEnabled = false;
@@ -44,11 +76,13 @@ public partial class UpdateWindow : Window
         StatusText.Foreground = (WpfBrush)FindResource("AccentBrush");
         StatusText.Text = AppLocalization.F("Upd_Downloading", 0, 0, _info.AssetSizeBytes / (1024.0 * 1024.0));
 
+        _downloadCts?.Dispose();
         _downloadCts = new CancellationTokenSource();
-        var (ok, path, err) = await AppUpdater.DownloadUpdateAsync(
+        var (ok, path, sha, err) = await AppUpdater.DownloadUpdateAsync(
             _info,
-            (pct, dl, total) => Dispatcher.Invoke(() =>
+            (pct, dl, total) => Dispatcher.BeginInvoke(() =>
             {
+                if (_isClosed) return;
                 if (ProgressTrack.ActualWidth > 0)
                     ProgressFill.Width = ProgressTrack.ActualWidth * (pct / 100.0);
                 double dlMb = dl / (1024.0 * 1024.0);
@@ -57,18 +91,28 @@ public partial class UpdateWindow : Window
             }),
             _downloadCts.Token);
 
-        if (ok && !string.IsNullOrEmpty(path))
+        _downloadCts.Dispose();
+        _downloadCts = null;
+
+        if (_isClosed)
+        {
+            // Window was closed mid-download: never launch the updater, just drop the partial/complete file
+            AppUpdater.CleanupDownloadedUpdate();
+            return;
+        }
+
+        if (ok && !string.IsNullOrEmpty(path) && !string.IsNullOrEmpty(sha))
         {
             StatusText.Text = AppLocalization.T("Upd_Applying");
             StatusText.Foreground = (WpfBrush)FindResource("SuccessBrush");
-            if (AppUpdater.LaunchDownloadedUpdater(path, out string launchErr))
+            if (AppUpdater.LaunchDownloadedUpdater(path, sha, out string launchErr))
             {
                 UpdateLaunched = true;
-                DialogResult = true;
-                Close();
+                CloseWithResult(true);
                 return;
             }
             err = launchErr;
+            AppUpdater.CleanupDownloadedUpdate();
         }
 
         _isDownloading = false;
@@ -93,24 +137,8 @@ public partial class UpdateWindow : Window
 
     private void LaterBtn_Click(object sender, RoutedEventArgs e)
     {
-        _downloadCts?.Cancel();
-        DialogResult = false;
-        Close();
+        try { _downloadCts?.Cancel(); } catch { }
+        CloseWithResult(false);
     }
 
-    [DllImport("dwmapi.dll", PreserveSig = true)]
-    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
-
-    private void EnableWindows11DarkTitleBar()
-    {
-        try
-        {
-            var hwnd = new WindowInteropHelper(this).Handle;
-            int useDark = 1;
-            DwmSetWindowAttribute(hwnd, 20, ref useDark, sizeof(int));
-            int cornerPref = 2;
-            DwmSetWindowAttribute(hwnd, 33, ref cornerPref, sizeof(int));
-        }
-        catch { }
-    }
 }

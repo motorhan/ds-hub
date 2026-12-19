@@ -11,11 +11,11 @@ public sealed class ControllerSlot : IDisposable
     private readonly TouchpadMouseController _touchpad = new();
     private readonly ControllerAudioManager _audio;
     private readonly Ds4BluetoothAudioStreamer _btAudio;
-    private readonly Ds4BluetoothMicBridge _btMic = new();
     private readonly AppSettings _globalSettings;
 
     private readonly object _stateLock = new();
     private readonly object _lifecycleLock = new();
+    private readonly object _cleanupLock = new();
     private ControllerState _currentState;
     private CancellationTokenSource? _slotCts;
     private Task? _workerTask;
@@ -23,10 +23,10 @@ public sealed class ControllerSlot : IDisposable
     private volatile bool _isAttached;
     private volatile bool _outputDirty = true;
     private volatile bool _btAudioAllowed;
-    private byte _gameSmallRumble;
-    private byte _gameLargeRumble;
-    private byte _testSmallRumble;
-    private byte _testLargeRumble;
+    private volatile byte _gameSmallRumble;
+    private volatile byte _gameLargeRumble;
+    private volatile byte _testSmallRumble;
+    private volatile byte _testLargeRumble;
     private long _testRumbleEndTicks;
 
     public int SlotIndex { get; }
@@ -39,7 +39,6 @@ public sealed class ControllerSlot : IDisposable
     public bool SupportsNativeUsbAudio => _hid.IsConnected && _hid.ConnectionType == Ds4ConnectionType.Usb && (_hid.IsDualSense || _hid.ProductId != 0x05C4);
     public bool IsAudioFeatureAllowed => SupportsNativeUsbAudio || (_audio.GetCachedSnapshot().VirtualCableFound && (!IsConnected || IsBluetoothDs4));
     public Ds4BluetoothAudioStreamer BluetoothAudio => _btAudio;
-    public Ds4BluetoothMicBridge BluetoothMic => _btMic;
 
     public event Action<int, bool>? MicMuteToggledByController;
     public event Action<int>? ConnectionChanged;
@@ -64,6 +63,9 @@ public sealed class ControllerSlot : IDisposable
 
     public bool TryAttachAndStart(string devicePath, CancellationToken parentToken, IReadOnlySet<string>? claimedSerials = null)
     {
+        // Same lock order as CleanupConnection (_cleanupLock -> _lifecycleLock) so a new attach
+        // can never overlap an in-progress teardown on the same slot.
+        lock (_cleanupLock)
         lock (_lifecycleLock)
         {
             if (_isAttached) return false;
@@ -85,7 +87,7 @@ public sealed class ControllerSlot : IDisposable
             _outputDirty = true;
             _gameSmallRumble = 0;
             _gameLargeRumble = 0;
-            _testRumbleEndTicks = 0;
+            Interlocked.Exchange(ref _testRumbleEndTicks, 0);
 
             var (r, g, b) = ComputeEffectiveLightbarColor(100, false);
             var ds5Init = BuildDualSenseOptions(init: true);
@@ -190,8 +192,10 @@ public sealed class ControllerSlot : IDisposable
 
         if (IsBluetoothDs4)
         {
+            if (!_btAudioAllowed)
+                return;
             var snap = GetStateSnapshot();
-            if (!_btAudio.IsStreaming && _btAudioAllowed)
+            if (!_btAudio.IsStreaming)
             {
                 bool toSpeaker = ShouldRouteBtToSpeaker(snap.HeadphonesConnected);
                 _btAudio.UpdateTarget(toSpeaker, toSpeaker ? Config.SpeakerVolume : Config.HeadphoneVolume);
@@ -213,8 +217,6 @@ public sealed class ControllerSlot : IDisposable
         Config.MicMuted = muted;
         _outputDirty = true;
         int micVol = Config.MicVolume;
-        var ep = _audio.GetCachedSnapshot();
-        _btMic.UpdateSettings(micVol, muted, _audio.IsListenBackEnabled, ep.VirtualCablePlaybackId);
         Task.Run(() => _audio.SyncCaptureVolumeAndMute(micVol, muted));
         if (fromHardwareButton)
             MicMuteToggledByController?.Invoke(SlotIndex, muted);
@@ -227,7 +229,7 @@ public sealed class ControllerSlot : IDisposable
         byte val = (byte)Math.Clamp(Math.Round(220 * scale), 40, 255);
         _testLargeRumble = heavy ? val : (byte)0;
         _testSmallRumble = heavy ? (byte)0 : val;
-        _testRumbleEndTicks = Stopwatch.GetTimestamp() + (long)(0.55 * Stopwatch.Frequency);
+        Interlocked.Exchange(ref _testRumbleEndTicks, Stopwatch.GetTimestamp() + (long)(0.55 * Stopwatch.Frequency));
         _outputDirty = true;
     }
 
@@ -279,11 +281,9 @@ public sealed class ControllerSlot : IDisposable
 
     private void SyncBluetoothAudioStreamer(bool headphonesConnected)
     {
-        // Keep BT mic bridge off on Windows BT HID (0xA1/0xA2 corrupts DS4 HID framing)
+        // DS4 Bluetooth microphone is not supported over Windows BT HID (0xA1/0xA2 corrupts DS4 HID framing)
         _btAudio.SetVirtualCableReservedForMic(false);
         _btAudio.SetMicArmed(false);
-        if (_btMic.IsActive)
-            _btMic.Stop();
 
         bool audioDriverInstalled = _audio.GetCachedSnapshot().VirtualCableFound;
         bool shouldStream = audioDriverInstalled && _isAttached && _btAudioAllowed && IsBluetoothDs4 && Config.Ds4BluetoothAudioEnabled;
@@ -407,12 +407,6 @@ public sealed class ControllerSlot : IDisposable
                 int bytesRead = await _hid.ReadReportAsync(buffer, ct);
                 if (bytesRead <= 0) break;
 
-                // Decode any embedded DS4 Bluetooth headset microphone mSBC/SBC frames
-                if (_btMic.IsActive && _hid.TryExtractDs4BluetoothAudioPayload(buffer, bytesRead, out var btMicPayload))
-                {
-                    _btMic.PushHidAudioPayload(btMicPayload);
-                }
-
                 long now = Stopwatch.GetTimestamp();
                 double deltaMs = (now - lastPacketTicks) * 1000.0 / Stopwatch.Frequency;
                 lastPacketTicks = now;
@@ -427,7 +421,6 @@ public sealed class ControllerSlot : IDisposable
                     if (optionsPsCombo && !prevOptionsPsCombo && _hid.ConnectionType == Ds4ConnectionType.Bluetooth)
                     {
                         prevOptionsPsCombo = true;
-                        _btMic.Stop();
                         _btAudio.Stop();
                         if (_hid.DisconnectBluetoothRadio())
                         {
@@ -479,10 +472,11 @@ public sealed class ControllerSlot : IDisposable
                         _currentState = localState;
                     }
 
-                    bool testActive = _testRumbleEndTicks > 0 && now < _testRumbleEndTicks;
-                    if (_testRumbleEndTicks > 0 && !testActive)
+                    long testEnd = Interlocked.Read(ref _testRumbleEndTicks);
+                    bool testActive = testEnd > 0 && now < testEnd;
+                    if (testEnd > 0 && !testActive)
                     {
-                        _testRumbleEndTicks = 0;
+                        Interlocked.CompareExchange(ref _testRumbleEndTicks, 0, testEnd);
                         _testSmallRumble = 0;
                         _testLargeRumble = 0;
                         _outputDirty = true;
@@ -506,7 +500,10 @@ public sealed class ControllerSlot : IDisposable
                         byte lRumble = testActive ? _testLargeRumble : _gameLargeRumble;
                         var ds5Opts = BuildDualSenseOptions();
                         var audioOpts = BuildAudioOptions(localState.HeadphonesConnected);
-                        _hid.SendOutputReport(r, g, b, sRumble, lRumble, in ds5Opts, in audioOpts);
+                        // A dropped packet must be retried, otherwise e.g. a rumble stop (0,0) is lost
+                        // and the controller keeps vibrating.
+                        if (!_hid.SendOutputReport(r, g, b, sRumble, lRumble, in ds5Opts, in audioOpts))
+                            _outputDirty = true;
                     }
                 }
             }
@@ -520,24 +517,29 @@ public sealed class ControllerSlot : IDisposable
     private void CleanupConnection()
     {
         bool wasAttached;
-        lock (_lifecycleLock)
+        // Serialize teardown: StopAndDetach() (after a worker timeout) and WorkerLoop's finally may both
+        // get here; only one of them may disconnect HID / unplug ViGEm / stop BT audio at a time.
+        lock (_cleanupLock)
         {
-            wasAttached = _isAttached;
-            _isAttached = false;
-        }
+            lock (_lifecycleLock)
+            {
+                wasAttached = _isAttached;
+                _isAttached = false;
+            }
+            if (!wasAttached && !_hid.IsConnected) return;
 
-        _touchpad.Reset();
-        bool wasStreaming = _btAudio.IsStreaming || _btMic.IsActive;
-        _btMic.Stop();
-        _btAudio.Stop();
-        if (wasStreaming && _globalSettings.AutoRestoreAudioOnDisconnect)
-            _ = Task.Run(() => _audio.RestorePreviousDefaults());
-        _vigem.Unplug();
-        _hid.Disconnect();
+            _touchpad.Reset();
+            bool wasStreaming = _btAudio.IsStreaming;
+            _btAudio.Stop();
+            if (wasStreaming && _globalSettings.AutoRestoreAudioOnDisconnect)
+                _ = Task.Run(() => _audio.RestorePreviousDefaults());
+            _vigem.Unplug();
+            _hid.Disconnect();
 
-        lock (_stateLock)
-        {
-            _currentState = default;
+            lock (_stateLock)
+            {
+                _currentState = default;
+            }
         }
 
         if (wasAttached)
@@ -547,7 +549,6 @@ public sealed class ControllerSlot : IDisposable
     public void Dispose()
     {
         StopAndDetach();
-        _btMic.Dispose();
         _btAudio.Dispose();
         _vigem.Dispose();
         _hid.Dispose();
