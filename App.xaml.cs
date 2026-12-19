@@ -1,0 +1,85 @@
+using System.Threading;
+using System.Windows;
+using DS4Hub.Core;
+using DS4Hub.Models;
+
+namespace DS4Hub;
+
+public partial class App : System.Windows.Application
+{
+    private static Mutex? _singleInstanceMutex;
+
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+
+        // Elevated one-shot helper mode for in-app VB-CABLE virtual audio driver installation
+        if (e.Args.Length >= 2 && e.Args[0].Equals("--install-vbcable", StringComparison.OrdinalIgnoreCase))
+        {
+            int code = VirtualAudioDriverInstaller.RunElevatedInstallHelper(e.Args[1]);
+            Shutdown(code);
+            return;
+        }
+
+        // Elevated one-shot helper mode for installing DS Hub to C:\DS Hub
+        if (e.Args.Length >= 7 && e.Args[0].Equals("--install-worker", StringComparison.OrdinalIgnoreCase))
+        {
+            int code = AppInstaller.RunElevatedInstallWorker(e.Args);
+            Shutdown(code);
+            return;
+        }
+
+        // Uninstall mode (invoked from Windows Settings -> Installed Apps)
+        if (e.Args.Any(a => a.Equals("--uninstall", StringComparison.OrdinalIgnoreCase)))
+        {
+            AppInstaller.RunUninstall();
+            Shutdown(0);
+            return;
+        }
+
+        bool forceSetup = e.Args.Any(a => a.Equals("--setup", StringComparison.OrdinalIgnoreCase));
+        bool forcePortable = e.Args.Any(a => a.Equals("--portable", StringComparison.OrdinalIgnoreCase));
+        bool hasMinimizedArg = e.Args.Any(a => a.Equals("--minimized", StringComparison.OrdinalIgnoreCase));
+
+        // If launched outside C:\DS Hub (single-EXE installer flow), offer 1-click install to C:\DS Hub + Desktop shortcut
+        if (forceSetup || (!AppInstaller.IsRunningFromInstallDir() && !forcePortable && !hasMinimizedArg))
+        {
+            var installWin = new InstallWindow();
+            installWin.ShowDialog();
+            if (installWin.Choice != InstallDialogChoice.RunPortable)
+            {
+                Shutdown(0);
+                return;
+            }
+        }
+
+        _singleInstanceMutex = new Mutex(true, "DSHub_SingleInstance_Mutex", out bool createdNew);
+        if (!createdNew)
+        {
+            System.Windows.MessageBox.Show(
+                "DS Hub zaten çalışıyor. Sistem tepsisinden (sağ alt) açabilirsiniz.",
+                "DS Hub",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+            Shutdown();
+            return;
+        }
+
+        var settings = AppSettings.Load();
+        bool startMinimized = settings.StartMinimized || hasMinimizedArg;
+
+        var win = new MainWindow(settings);
+        MainWindow = win;
+        if (!startMinimized)
+        {
+            win.Show();
+        }
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        try { _singleInstanceMutex?.ReleaseMutex(); } catch { }
+        _singleInstanceMutex?.Dispose();
+        base.OnExit(e);
+    }
+}

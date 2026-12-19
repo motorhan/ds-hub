@@ -1,0 +1,18 @@
+# .NET build & publish outputs
+bin/
+obj/
+publish/
+
+# IDE & user files
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.log
+
+# Local agent tooling
+.agents/
+skills-lock.json

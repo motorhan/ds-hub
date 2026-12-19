@@ -1,0 +1,257 @@
+using DS4Hub.Models;
+using Nefarius.ViGEm.Client;
+
+namespace DS4Hub.Core;
+
+public sealed class Ds4ControllerService : IDisposable
+{
+    public const int MaxSlots = AppSettings.MaxControllerSlots;
+
+    private readonly AppSettings _settings;
+    private readonly ControllerAudioManager _audio = new();
+    private readonly ControllerSlot[] _slots;
+    private ViGEmClient? _sharedVigemClient;
+
+    private CancellationTokenSource? _cts;
+    private Task? _scannerTask;
+    private volatile bool _isRunning;
+    private volatile int _selectedSlotIndex;
+
+    public bool IsRunning => _isRunning;
+    public bool IsDriverAvailable { get; private set; }
+    public string DriverStatusMessage { get; private set; } = "Bağlanıyor...";
+    public ControllerAudioManager Audio => _audio;
+
+    public int SelectedSlotIndex
+    {
+        get => _selectedSlotIndex;
+        set
+        {
+            int clamped = Math.Clamp(value, 0, MaxSlots - 1);
+            if (_selectedSlotIndex != clamped)
+            {
+                _selectedSlotIndex = clamped;
+                RefreshBluetoothAudioOwnership();
+            }
+        }
+    }
+
+    public ControllerSlot ActiveSlot => _slots[_selectedSlotIndex];
+    public ControllerSlotConfig ActiveConfig => _settings.GetSlot(_selectedSlotIndex);
+    public Ds4BluetoothAudioStreamer BluetoothAudio => ActiveSlot.BluetoothAudio;
+    public Ds4BluetoothMicBridge BluetoothMic => ActiveSlot.BluetoothMic;
+
+    public int ConnectedCount
+    {
+        get
+        {
+            int count = 0;
+            for (int i = 0; i < MaxSlots; i++)
+                if (_slots[i].IsConnected) count++;
+            return count;
+        }
+    }
+
+    public event Action<int, bool>? MicMuteToggledByController;
+
+    public Ds4ControllerService(AppSettings settings)
+    {
+        _settings = settings;
+        _settings.EnsureSlotsInitialized();
+
+        try
+        {
+            _sharedVigemClient = new ViGEmClient();
+            IsDriverAvailable = true;
+            DriverStatusMessage = "ViGEmBus Hazır";
+        }
+        catch (Exception ex)
+        {
+            IsDriverAvailable = false;
+            DriverStatusMessage = $"ViGEmBus Hatası: {ex.Message}";
+        }
+
+        _slots = new ControllerSlot[MaxSlots];
+        for (int i = 0; i < MaxSlots; i++)
+        {
+            var slot = new ControllerSlot(i, _settings, _sharedVigemClient, _audio);
+            slot.MicMuteToggledByController += (idx, muted) => MicMuteToggledByController?.Invoke(idx, muted);
+            slot.ConnectionChanged += OnSlotConnectionChanged;
+            _slots[i] = slot;
+        }
+    }
+
+    public ControllerState GetStateSnapshot() => ActiveSlot.GetStateSnapshot();
+
+    public ControllerState GetSlotSnapshot(int index) =>
+        _slots[Math.Clamp(index, 0, MaxSlots - 1)].GetStateSnapshot();
+
+    public void Start()
+    {
+        if (_isRunning) return;
+        _isRunning = true;
+        _cts = new CancellationTokenSource();
+        _scannerTask = Task.Run(() => ScannerLoop(_cts.Token));
+    }
+
+    public void Stop()
+    {
+        if (!_isRunning) return;
+        _isRunning = false;
+        try { _cts?.Cancel(); } catch { }
+        try { _scannerTask?.Wait(1200); } catch { }
+        _cts?.Dispose();
+        _cts = null;
+        _scannerTask = null;
+
+        for (int i = 0; i < MaxSlots; i++)
+            _slots[i].StopAndDetach();
+
+        _audio.StopMicMonitor();
+        if (_settings.AutoRestoreAudioOnDisconnect)
+            _audio.RestorePreviousDefaults();
+    }
+
+    public void ApplyOutputMode(VirtualOutputMode mode) => ActiveSlot.ApplyOutputMode(mode);
+
+    public void NotifyLightbarChanged() => ActiveSlot.NotifyOutputDirty();
+
+    public void NotifyDualSenseOptionsChanged() => ActiveSlot.NotifyOutputDirty();
+
+    public void NotifyAudioOptionsChanged(bool syncWindowsEndpoints = false)
+    {
+        RefreshBluetoothAudioOwnership();
+        ActiveSlot.NotifyAudioOptionsChanged(syncWindowsEndpoints);
+    }
+
+    public void PlayAuxTestSound()
+    {
+        RefreshBluetoothAudioOwnership();
+        ActiveSlot.PlayAuxTestSound();
+    }
+
+    public void SetMicMuted(bool muted, bool fromHardwareButton = false) =>
+        ActiveSlot.SetMicMuted(muted, fromHardwareButton);
+
+    public void TriggerRumbleTest(bool heavy) => ActiveSlot.TriggerRumbleTest(heavy);
+
+    public bool DisconnectBluetoothController() => ActiveSlot.DisconnectBluetooth();
+
+    public (byte R, byte G, byte B) ComputeEffectiveLightbarColor(int batteryPct, bool isCharging) =>
+        ActiveSlot.ComputeEffectiveLightbarColor(batteryPct, isCharging);
+
+    private void OnSlotConnectionChanged(int slotIndex)
+    {
+        // If the currently selected slot is disconnected and another slot just connected, follow it automatically
+        if (!_slots[_selectedSlotIndex].IsConnected)
+        {
+            for (int i = 0; i < MaxSlots; i++)
+            {
+                if (_slots[i].IsConnected)
+                {
+                    _selectedSlotIndex = i;
+                    break;
+                }
+            }
+        }
+
+        RefreshBluetoothAudioOwnership();
+
+        if (ConnectedCount == 0 && _settings.AutoRestoreAudioOnDisconnect)
+            _ = Task.Run(() => _audio.RestorePreviousDefaults());
+    }
+
+    private void RefreshBluetoothAudioOwnership()
+    {
+        // Only one Bluetooth DS4 streams PC audio/mic at a time so multiple controllers never saturate the BT radio.
+        int audioOwner = -1;
+        var sel = _slots[_selectedSlotIndex];
+        if (sel.IsBluetoothDs4 && (sel.Config.Ds4BluetoothAudioEnabled || sel.Config.Ds4BluetoothMicEnabled))
+        {
+            audioOwner = _selectedSlotIndex;
+        }
+        else
+        {
+            for (int i = 0; i < MaxSlots; i++)
+            {
+                if (_slots[i].IsBluetoothDs4 && (_slots[i].Config.Ds4BluetoothAudioEnabled || _slots[i].Config.Ds4BluetoothMicEnabled))
+                {
+                    audioOwner = i;
+                    break;
+                }
+            }
+        }
+
+        for (int i = 0; i < MaxSlots; i++)
+        {
+            _slots[i].SetBluetoothAudioAllowed(i == audioOwner);
+        }
+    }
+
+    private async Task ScannerLoop(CancellationToken ct)
+    {
+        while (!ct.IsCancellationRequested)
+        {
+            try
+            {
+                var claimedPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                var claimedSerials = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                bool hasFreeSlot = false;
+                for (int i = 0; i < MaxSlots; i++)
+                {
+                    if (_slots[i].IsAttached)
+                    {
+                        if (!string.IsNullOrEmpty(_slots[i].DevicePath))
+                            claimedPaths.Add(_slots[i].DevicePath);
+                        if (!string.IsNullOrWhiteSpace(_slots[i].Serial) && _slots[i].Serial is not ("DS4" or "DS5"))
+                            claimedSerials.Add(_slots[i].Serial);
+                    }
+                    else
+                    {
+                        hasFreeSlot = true;
+                    }
+                }
+
+                if (hasFreeSlot)
+                {
+                    var candidates = Ds4HidTransport.EnumerateCandidatePaths(claimedPaths);
+                    foreach (string path in candidates)
+                    {
+                        if (ct.IsCancellationRequested) break;
+                        ControllerSlot? freeSlot = null;
+                        for (int i = 0; i < MaxSlots; i++)
+                        {
+                            if (!_slots[i].IsAttached)
+                            {
+                                freeSlot = _slots[i];
+                                break;
+                            }
+                        }
+                        if (freeSlot == null) break;
+
+                        if (freeSlot.TryAttachAndStart(path, ct, claimedSerials))
+                        {
+                            claimedPaths.Add(path);
+                            if (!string.IsNullOrWhiteSpace(freeSlot.Serial) && freeSlot.Serial is not ("DS4" or "DS5"))
+                                claimedSerials.Add(freeSlot.Serial);
+                        }
+                    }
+                }
+            }
+            catch { }
+
+            try { await Task.Delay(650, ct); }
+            catch (OperationCanceledException) { break; }
+        }
+    }
+
+    public void Dispose()
+    {
+        Stop();
+        for (int i = 0; i < MaxSlots; i++)
+            _slots[i].Dispose();
+        _audio.Dispose();
+        try { _sharedVigemClient?.Dispose(); } catch { }
+        _sharedVigemClient = null;
+    }
+}

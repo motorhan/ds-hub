@@ -1,0 +1,77 @@
+<Window x:Class="DS4Hub.InstallWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="DS Hub Kurulum"
+        Width="440" Height="370"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource BgCanvas}"
+        Foreground="{StaticResource TextPrimary}"
+        FontFamily="Segoe UI Variable, Segoe UI">
+
+    <Grid Margin="22">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,18">
+            <Border Width="44" Height="44" CornerRadius="11" Background="{StaticResource AccentSoftBrush}" BorderBrush="{StaticResource AccentBrush}" BorderThickness="1" Margin="0,0,14,0">
+                <TextBlock Text="🎮" FontSize="22" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock x:Name="TitleText" Text="DS Hub Kurulumu" FontSize="18" FontWeight="Bold" Foreground="{StaticResource TextPrimary}"/>
+                <TextBlock Text="DualShock 4 &amp; DualSense Denetleyici Yöneticisi" FontSize="12" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,0"/>
+            </StackPanel>
+        </StackPanel>
+
+        <!-- Install Options Card -->
+        <Border Grid.Row="1" Style="{StaticResource CardBorder}" Padding="16">
+            <StackPanel>
+                <Grid Margin="0,0,0,14">
+                    <TextBlock Text="Kurulum Dizini" FontSize="12" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center"/>
+                    <Border Background="{StaticResource BgSurface}" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="1" CornerRadius="6" Padding="10,4" HorizontalAlignment="Right">
+                        <TextBlock Text="C:\DS Hub" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}"/>
+                    </Border>
+                </Grid>
+
+                <Border Background="{StaticResource BgSurface}" CornerRadius="8" Padding="12,9" Margin="0,0,0,8">
+                    <Grid>
+                        <TextBlock Text="Masaüstü kısayolu oluştur" FontSize="12.5" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
+                        <CheckBox x:Name="DesktopShortcutToggle" Style="{StaticResource FluentToggle}" IsChecked="True" HorizontalAlignment="Right"/>
+                    </Grid>
+                </Border>
+
+                <Border Background="{StaticResource BgSurface}" CornerRadius="8" Padding="12,9" Margin="0,0,0,8">
+                    <Grid>
+                        <TextBlock Text="Başlat menüsüne ekle" FontSize="12.5" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
+                        <CheckBox x:Name="StartMenuToggle" Style="{StaticResource FluentToggle}" IsChecked="True" HorizontalAlignment="Right"/>
+                    </Grid>
+                </Border>
+
+                <Border Background="{StaticResource BgSurface}" CornerRadius="8" Padding="12,9">
+                    <Grid>
+                        <TextBlock Text="Windows açılışında otomatik başlat" FontSize="12.5" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
+                        <CheckBox x:Name="StartupToggle" Style="{StaticResource FluentToggle}" IsChecked="False" HorizontalAlignment="Right"/>
+                    </Grid>
+                </Border>
+
+                <TextBlock x:Name="StatusText" Text="" FontSize="11.5" Foreground="{StaticResource DangerBrush}" Margin="0,10,0,0" TextWrapping="Wrap" Visibility="Collapsed"/>
+            </StackPanel>
+        </Border>
+
+        <!-- Actions -->
+        <Grid Grid.Row="2" Margin="0,16,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <Button x:Name="RunPortableBtn" Grid.Column="0" Content="Kurmadan Aç" Style="{StaticResource SecondaryButton}" MinWidth="118" Click="RunPortableBtn_Click"/>
+            <Button x:Name="InstallBtn" Grid.Column="2" Content="C:\DS Hub'a Kur" Style="{StaticResource PrimaryButton}" MinWidth="156" Click="InstallBtn_Click"/>
+        </Grid>
+    </Grid>
+</Window>
