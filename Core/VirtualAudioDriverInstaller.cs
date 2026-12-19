@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
 using System.Net.Http;
+using System.Reflection;
 using System.Text.RegularExpressions;
 
 namespace DS4Hub.Core;
@@ -9,12 +10,14 @@ namespace DS4Hub.Core;
 public sealed record VirtualCableInstallResult(bool Success, bool NeedsReboot, string Message);
 
 /// <summary>
-/// Downloads and installs the official Microsoft-signed VB-CABLE virtual audio driver
-/// directly from inside DS4Hub with a single UAC prompt, then renames the playback
-/// endpoint to "DS4 Bluetooth AUX" so it appears cleanly in Windows' audio output menu.
+/// Extracts the embedded official Microsoft-signed VB-CABLE virtual audio driver
+/// (with an online download fallback if ever absent) and installs it directly from
+/// inside DS4Hub with a single UAC prompt, then renames the playback endpoint to
+/// "DS4 Bluetooth AUX" so it appears cleanly in Windows' audio output menu.
 /// </summary>
 public static class VirtualAudioDriverInstaller
 {
+    public const string EmbeddedResourceName = "DS4Hub.VBCABLE_Driver_Pack.zip";
     private const string CablePageUrl = "https://vb-audio.com/Cable/index.htm";
     private static readonly string[] FallbackZipUrls =
     {
@@ -22,6 +25,12 @@ public static class VirtualAudioDriverInstaller
         "https://download.vb-audio.com/Download_CABLE/VBCABLE_Driver_Pack46.zip",
         "https://download.vb-audio.com/Download_CABLE/VBCABLE_Driver_Pack43.zip"
     };
+
+    public static bool HasEmbeddedDriverPack()
+    {
+        var asm = Assembly.GetExecutingAssembly();
+        return asm.GetManifestResourceInfo(EmbeddedResourceName) != null;
+    }
 
     public static async Task<VirtualCableInstallResult> DownloadAndInstallAsync(
         Action<string> reportProgress,
@@ -38,47 +47,64 @@ public static class VirtualAudioDriverInstaller
                 Directory.Delete(tempRoot, recursive: true);
             Directory.CreateDirectory(extractDir);
 
-            reportProgress("VB-CABLE sürücüsü indiriliyor...");
+            bool haveZip = false;
 
-            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(45) };
-            http.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) DS4Hub/1.0");
-
-            string? zipUrl = await ResolveDownloadUrlAsync(http, ct);
-            bool downloaded = false;
-
-            var candidates = new List<string>();
-            if (!string.IsNullOrEmpty(zipUrl)) candidates.Add(zipUrl);
-            candidates.AddRange(FallbackZipUrls);
-
-            foreach (string url in candidates.Distinct(StringComparer.OrdinalIgnoreCase))
+            // 1. Prefer the bundled offline driver pack embedded directly inside DSHub.exe
+            using (var resStream = Assembly.GetExecutingAssembly().GetManifestResourceStream(EmbeddedResourceName))
             {
-                try
+                if (resStream != null)
                 {
-                    using var resp = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
-                    if (!resp.IsSuccessStatusCode) continue;
-
-                    await using var src = await resp.Content.ReadAsStreamAsync(ct);
+                    reportProgress("Dahili VB-CABLE sürücü paketi hazırlanıyor...");
                     await using var dst = File.Create(zipPath);
-                    await src.CopyToAsync(dst, ct);
-
-                    if (new FileInfo(zipPath).Length > 100_000)
-                    {
-                        downloaded = true;
-                        break;
-                    }
-                }
-                catch when (!ct.IsCancellationRequested)
-                {
-                    // Try next mirror/version
+                    await resStream.CopyToAsync(dst, ct);
+                    haveZip = new FileInfo(zipPath).Length > 100_000;
                 }
             }
 
-            if (!downloaded)
+            // 2. Fallback to online download only if embedded resource is missing
+            if (!haveZip)
+            {
+                reportProgress("VB-CABLE sürücüsü indiriliyor...");
+
+                using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(45) };
+                http.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) DS4Hub/1.0");
+
+                string? zipUrl = await ResolveDownloadUrlAsync(http, ct);
+
+                var candidates = new List<string>();
+                if (!string.IsNullOrEmpty(zipUrl)) candidates.Add(zipUrl);
+                candidates.AddRange(FallbackZipUrls);
+
+                foreach (string url in candidates.Distinct(StringComparer.OrdinalIgnoreCase))
+                {
+                    try
+                    {
+                        using var resp = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
+                        if (!resp.IsSuccessStatusCode) continue;
+
+                        await using var src = await resp.Content.ReadAsStreamAsync(ct);
+                        await using var dst = File.Create(zipPath);
+                        await src.CopyToAsync(dst, ct);
+
+                        if (new FileInfo(zipPath).Length > 100_000)
+                        {
+                            haveZip = true;
+                            break;
+                        }
+                    }
+                    catch when (!ct.IsCancellationRequested)
+                    {
+                        // Try next mirror/version
+                    }
+                }
+            }
+
+            if (!haveZip)
             {
                 return new VirtualCableInstallResult(
                     false,
                     false,
-                    "İndirme başarısız (internet bağlantınızı kontrol edin — Wi-Fi kapalıysa açıp tekrar deneyin).");
+                    "Sürücü paketi hazırlanamadı (internet bağlantınızı kontrol edip tekrar deneyin).");
             }
 
             reportProgress("Paket açılıyor...");

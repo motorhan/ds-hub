@@ -333,6 +333,26 @@
         <!-- PAGE 2: SES & MIKROFON -->
         <ScrollViewer x:Name="PageAudio" Grid.Row="3" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
             <StackPanel>
+                <!-- Audio Driver Required Gate (shown when VB-CABLE virtual audio driver is not installed) -->
+                <Border x:Name="AudioDriverLockCard" Style="{StaticResource CardBorder}" Margin="0,0,0,14" Visibility="Collapsed">
+                    <StackPanel MaxWidth="540" HorizontalAlignment="Center" Margin="12,18">
+                        <Border Background="#22F59E0B" BorderBrush="{StaticResource WarningBrush}" BorderThickness="1" CornerRadius="8" Padding="10,4" HorizontalAlignment="Center" Margin="0,0,0,12">
+                            <TextBlock Text="Ses Sürücüsü Gerekli" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource WarningBrush}"/>
+                        </Border>
+                        <TextBlock Text="Ses &amp; Mikrofon Özellikleri Kilitli" FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" TextAlignment="Center" Margin="0,0,0,8"/>
+                        <TextBlock Text="Ses menüsünü, 3.5mm AUX çıkışını ve mikrofon özelliklerini kullanabilmek için uygulama içindeki dahili VB-CABLE sanal ses sürücüsünü kurmanız gerekir." FontSize="12.5" Foreground="{StaticResource TextSecondary}" TextAlignment="Center" TextWrapping="Wrap" Margin="0,0,0,16"/>
+                        <Border Background="{StaticResource BgSurface}" CornerRadius="8" Padding="14,10" Margin="0,0,0,16">
+                            <TextBlock x:Name="AudioLockStatusText" Text="Dahili sürücü paketi hazır — tek tıkla çevrimdışı kurulur." FontSize="12" Foreground="{StaticResource TextSecondary}" TextAlignment="Center" TextWrapping="Wrap"/>
+                        </Border>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                            <Button x:Name="AudioLockInstallBtn" Content="Ses Sürücüsünü Kur" Style="{StaticResource PrimaryButton}" MinWidth="172" Click="InstallVbCableBtn_Click"/>
+                            <Button x:Name="AudioLockRefreshBtn" Content="Durumu Kontrol Et" Style="{StaticResource SecondaryButton}" Margin="10,0,0,0" MinWidth="148" Click="RefreshAudioBtn_Click"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Audio Features Content (hidden & disabled until virtual audio driver is installed) -->
+                <StackPanel x:Name="AudioControlsPanel">
                 <!-- Audio Live Status Banner -->
                 <Border x:Name="AudioBanner" Background="#184F8CFF" BorderBrush="#384F8CFF" BorderThickness="1" CornerRadius="10" Padding="14,10" Margin="0,0,0,14">
                     <Grid>
@@ -517,15 +537,16 @@
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="Bluetooth Mikrofon" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
                                         <Border Background="#2064748B" CornerRadius="6" Padding="7,2" Margin="8,0,0,0" VerticalAlignment="Center">
-                                            <TextBlock Text="USB Gerekir" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource TextSecondary}"/>
+                                            <TextBlock Text="Kulaklık Gerektirir" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource TextSecondary}"/>
                                         </Border>
                                     </StackPanel>
-                                    <TextBlock Text="Windows Bluetooth HID mikrofon aktarmaz — kol mikrofonu için USB kablo kullanın" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                                    <TextBlock Text="Bluetooth mikrofon kullanımı için kontrolcüye 3.5mm mikrofonlu kulaklık takılı olmalıdır" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,2,0,0" TextWrapping="Wrap"/>
                                 </StackPanel>
                             </Border>
                         </StackPanel>
                     </Border>
                 </Grid>
+                </StackPanel>
             </StackPanel>
         </ScrollViewer>
 
@@ -864,8 +885,14 @@
                 <!-- Audio Quick Switch & Automation -->
                 <Border Style="{StaticResource CardBorder}" Margin="0,0,0,14">
                     <StackPanel>
-                        <TextBlock Text="Ses Hızlı Geçiş &amp; Otomasyon" FontSize="14.5" FontWeight="SemiBold" Margin="0,0,0,12"/>
+                        <Grid Margin="0,0,0,12">
+                            <TextBlock Text="Ses Hızlı Geçiş &amp; Otomasyon" FontSize="14.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            <Border x:Name="SettingsAudioLockPill" Background="#22F59E0B" CornerRadius="6" Padding="9,3" HorizontalAlignment="Right" VerticalAlignment="Center" Visibility="Collapsed">
+                                <TextBlock Text="Ses Sürücüsü Gerekli" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource WarningBrush}"/>
+                            </Border>
+                        </Grid>
 
+                        <StackPanel x:Name="SettingsAudioControls">
                         <Grid Margin="0,0,0,12">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="1.35*"/>
@@ -912,6 +939,7 @@
                                 </Grid>
                             </Border>
                         </Grid>
+                        </StackPanel>
                     </StackPanel>
                 </Border>
 
@@ -942,7 +970,7 @@
                         </Grid>
 
                         <StackPanel Orientation="Horizontal">
-                            <Button x:Name="DisconnectBtBtn" Content="Bluetooth Kes" Style="{StaticResource SecondaryButton}" MinWidth="128" Click="DisconnectBtBtn_Click" IsEnabled="False"/>
+                            <Button x:Name="DisconnectBtBtn" Content="Bluetooth Kes" ToolTip="Kontrolcüde Options + PS tuşlarına basarak da kapatabilirsiniz" Style="{StaticResource SecondaryButton}" MinWidth="128" Click="DisconnectBtBtn_Click" IsEnabled="False"/>
                             <Button x:Name="InstallActionBtn" Content="Masaüstü Kısayolu Oluştur" Style="{StaticResource SecondaryButton}" Margin="10,0,0,0" MinWidth="172" Click="InstallActionBtn_Click"/>
                             <Button Content="Tam Çıkış" Style="{StaticResource DangerSecondaryButton}" Margin="10,0,0,0" MinWidth="112" Click="FullExitBtn_Click"/>
                         </StackPanel>

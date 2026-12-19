@@ -58,9 +58,14 @@ public partial class MainWindow : Window
         _tray = new TrayService();
         _tray.OpenRequested += () => Dispatcher.Invoke(RestoreFromTray);
         _tray.ModeChanged += mode => Dispatcher.Invoke(() => SwitchOutputMode(mode));
-        _tray.SwitchControllerAudioRequested += () => Task.Run(() => _service.Audio.SetBothControllerEndpointsAsDefault());
+        _tray.SwitchControllerAudioRequested += () =>
+        {
+            if (!_service.IsAudioDriverInstalled) return;
+            Task.Run(() => _service.Audio.SetBothControllerEndpointsAsDefault());
+        };
         _tray.ToggleMicMuteRequested += () => Dispatcher.Invoke(() =>
         {
+            if (!_service.IsAudioDriverInstalled) return;
             _service.SetMicMuted(!ActiveConfig.MicMuted);
             UpdateMicMuteButtonUi();
             _settings.Save();
@@ -71,6 +76,7 @@ public partial class MainWindow : Window
         SourceInitialized += (_, _) => EnableWindows11DarkTitleBar();
 
         LoadSettingsIntoUi();
+        UpdateAudioDriverGateUi(_service.Audio.GetCachedSnapshot());
         _isLoadingUi = false;
 
         _service.Start();
@@ -261,7 +267,7 @@ public partial class MainWindow : Window
         var s = _service.GetStateSnapshot();
         int connectedCount = _service.ConnectedCount;
         int activeNum = _service.SelectedSlotIndex + 1;
-        _tray.UpdateState(in s, _service.IsRunning, cfg.OutputMode, cfg.MicMuted, connectedCount, activeNum);
+        _tray.UpdateState(in s, _service.IsRunning, cfg.OutputMode, cfg.MicMuted, connectedCount, activeNum, _service.IsAudioDriverInstalled);
 
         if (IsVisible)
             UpdateSlotBarVisuals();
@@ -373,8 +379,15 @@ public partial class MainWindow : Window
                     try
                     {
                         var ep = _service.Audio.RefreshEndpoints();
-                        if (monitorMic && ep.CaptureFound && !ep.CaptureDisabled && !ep.IsMicMonitorActive)
+                        if (!ep.VirtualCableFound)
+                        {
+                            _service.Audio.IsListenBackEnabled = false;
+                            _service.Audio.StopMicMonitor();
+                        }
+                        else if (monitorMic && ep.CaptureFound && !ep.CaptureDisabled && !ep.IsMicMonitorActive)
+                        {
                             _service.Audio.StartMicMonitor();
+                        }
                     }
                     finally
                     {
@@ -390,8 +403,53 @@ public partial class MainWindow : Window
         }
     }
 
+    private void UpdateAudioDriverGateUi(in ControllerAudioSnapshot a)
+    {
+        bool installed = a.VirtualCableFound;
+
+        AudioDriverLockCard.Visibility = installed ? Visibility.Collapsed : Visibility.Visible;
+        AudioControlsPanel.Visibility = installed ? Visibility.Visible : Visibility.Collapsed;
+        AudioControlsPanel.IsEnabled = installed;
+
+        SettingsAudioLockPill.Visibility = installed ? Visibility.Collapsed : Visibility.Visible;
+        SettingsAudioControls.IsEnabled = installed;
+        SettingsAudioControls.Opacity = installed ? 1.0 : 0.42;
+
+        if (!installed)
+        {
+            if (_vbCableInstalling)
+            {
+                AudioLockInstallBtn.IsEnabled = false;
+                AudioLockInstallBtn.Content = "Kuruluyor...";
+                AudioLockRefreshBtn.IsEnabled = false;
+                AudioLockStatusText.Text = string.IsNullOrEmpty(_vbCableInstallStatus)
+                    ? "Dahili sürücü paketi kuruluyor..."
+                    : _vbCableInstallStatus;
+                AudioLockStatusText.Foreground = (WpfBrush)FindResource("AccentBrush");
+            }
+            else
+            {
+                AudioLockInstallBtn.IsEnabled = true;
+                AudioLockInstallBtn.Content = "Ses Sürücüsünü Kur";
+                AudioLockRefreshBtn.IsEnabled = true;
+                AudioLockStatusText.Text = string.IsNullOrEmpty(_vbCableInstallStatus)
+                    ? "Dahili sürücü paketi hazır — tek tıkla çevrimdışı kurulur."
+                    : _vbCableInstallStatus;
+                AudioLockStatusText.Foreground = (WpfBrush)FindResource("TextSecondary");
+            }
+        }
+    }
+
     private void UpdateAudioTabVisuals(in ControllerState s, in ControllerAudioSnapshot a)
     {
+        UpdateAudioDriverGateUi(in a);
+        if (!a.VirtualCableFound)
+        {
+            if (MicListenBackToggle.IsChecked == true)
+                MicListenBackToggle.IsChecked = false;
+            return;
+        }
+
         bool isDs5 = s.Model is ControllerModel.DualSense or ControllerModel.DualSenseEdge;
         bool isDs4Bt = s.IsConnected && !isDs5 && s.ConnectionType == Ds4ConnectionType.Bluetooth;
         var btAudio = _service.BluetoothAudio.GetStatus();
@@ -619,7 +677,9 @@ public partial class MainWindow : Window
         }
         else
         {
-            MicEndpointNameText.Text = "USB mikrofon bağlantısı bekleniyor";
+            MicEndpointNameText.Text = s.IsConnected && s.ConnectionType == Ds4ConnectionType.Bluetooth
+                ? "Mikrofonlu kulaklık bağlantısı bekleniyor"
+                : "Mikrofon bağlantısı bekleniyor";
             MicEndpointNameText.Foreground = (WpfBrush)FindResource("TextMuted");
         }
 
@@ -641,6 +701,14 @@ public partial class MainWindow : Window
 
     private void UpdateAudioQuickButtons(in ControllerAudioSnapshot a)
     {
+        UpdateAudioDriverGateUi(in a);
+        if (!a.VirtualCableFound)
+        {
+            SwitchBothAudioBtn.IsEnabled = false;
+            RestorePcAudioBtn.IsEnabled = false;
+            return;
+        }
+
         SwitchBothAudioBtn.IsEnabled = (a.PlaybackFound && !a.PlaybackIsDefault)
                                        || (!a.PlaybackFound && a.VirtualCableFound && !a.VirtualCableIsDefault)
                                        || (a.CaptureFound && !a.CaptureIsDefault);
@@ -956,6 +1024,7 @@ public partial class MainWindow : Window
 
     private void EnableAudioEndpointsBtn_Click(object sender, RoutedEventArgs e)
     {
+        if (!_service.IsAudioDriverInstalled) return;
         Task.Run(() =>
         {
             _service.Audio.EnableControllerEndpoints();
@@ -965,6 +1034,7 @@ public partial class MainWindow : Window
 
     private void SetAuxDefaultBtn_Click(object sender, RoutedEventArgs e)
     {
+        if (!_service.IsAudioDriverInstalled) return;
         int vol = ActiveConfig.HeadphoneVolume;
         Task.Run(() =>
         {
@@ -976,6 +1046,7 @@ public partial class MainWindow : Window
 
     private void SetMicDefaultBtn_Click(object sender, RoutedEventArgs e)
     {
+        if (!_service.IsAudioDriverInstalled) return;
         int micVol = ActiveConfig.MicVolume;
         bool micMuted = ActiveConfig.MicMuted;
         Task.Run(() =>
@@ -988,6 +1059,7 @@ public partial class MainWindow : Window
 
     private void SwitchBothAudioBtn_Click(object sender, RoutedEventArgs e)
     {
+        if (!_service.IsAudioDriverInstalled) return;
         int hpVol = ActiveConfig.HeadphoneVolume;
         int micVol = ActiveConfig.MicVolume;
         bool micMuted = ActiveConfig.MicMuted;
@@ -1002,6 +1074,7 @@ public partial class MainWindow : Window
 
     private void RestorePcAudioBtn_Click(object sender, RoutedEventArgs e)
     {
+        if (!_service.IsAudioDriverInstalled) return;
         Task.Run(() =>
         {
             _service.Audio.RestorePreviousDefaults();
@@ -1012,6 +1085,12 @@ public partial class MainWindow : Window
     private void RefreshAudioBtn_Click(object sender, RoutedEventArgs e)
     {
         _lastAudioEndpointRefresh = DateTime.MinValue;
+        Task.Run(() =>
+        {
+            var ep = _service.Audio.RefreshEndpoints();
+            if (ep.VirtualCableFound)
+                _service.NotifyAudioOptionsChanged();
+        });
         _service.BluetoothAudio.RequestReopenCapture();
     }
 
@@ -1019,9 +1098,12 @@ public partial class MainWindow : Window
     {
         if (_vbCableInstalling) return;
         _vbCableInstalling = true;
-        _vbCableInstallStatus = "Başlatılıyor...";
+        _vbCableInstallStatus = "Dahili sürücü paketi hazırlanıyor...";
         InstallVbCableBtn.IsEnabled = false;
         InstallVbCableBtn.Content = "Kuruluyor...";
+        AudioLockInstallBtn.IsEnabled = false;
+        AudioLockInstallBtn.Content = "Kuruluyor...";
+        AudioLockRefreshBtn.IsEnabled = false;
 
         try
         {
@@ -1034,6 +1116,8 @@ public partial class MainWindow : Window
 
             if (result.Success && !result.NeedsReboot)
             {
+                _service.Audio.RefreshEndpoints();
+                _service.NotifyAudioOptionsChanged(syncWindowsEndpoints: true);
                 _service.BluetoothAudio.RequestReopenCapture();
                 var snap = _service.GetStateSnapshot();
                 if (snap.IsConnected && snap.ConnectionType == Ds4ConnectionType.Bluetooth && ActiveConfig.Ds4BluetoothAudioEnabled)
@@ -1055,22 +1139,25 @@ public partial class MainWindow : Window
         {
             _vbCableInstalling = false;
             _lastAudioEndpointRefresh = DateTime.MinValue;
+            UpdateAudioDriverGateUi(_service.Audio.GetCachedSnapshot());
         }
     }
 
     private void OpenWinSoundBtn_Click(object sender, RoutedEventArgs e)
     {
+        if (!_service.IsAudioDriverInstalled) return;
         ControllerAudioManager.OpenWindowsSoundSettings();
     }
 
     private void TestAuxBtn_Click(object sender, RoutedEventArgs e)
     {
+        if (!_service.IsAudioDriverInstalled) return;
         _service.PlayAuxTestSound();
     }
 
     private void Ds4BtAudioToggle_Changed(object sender, RoutedEventArgs e)
     {
-        if (_isLoadingUi) return;
+        if (_isLoadingUi || !_service.IsAudioDriverInstalled) return;
         ActiveConfig.Ds4BluetoothAudioEnabled = Ds4BtAudioToggle.IsChecked == true;
         _service.NotifyAudioOptionsChanged();
         _settings.Save();
@@ -1078,6 +1165,7 @@ public partial class MainWindow : Window
 
     private void ToggleMicMuteBtn_Click(object sender, RoutedEventArgs e)
     {
+        if (!_service.IsAudioDriverInstalled) return;
         _service.SetMicMuted(!ActiveConfig.MicMuted);
         UpdateMicMuteButtonUi();
         _settings.Save();
@@ -1085,7 +1173,7 @@ public partial class MainWindow : Window
 
     private void MicListenBackToggle_Changed(object sender, RoutedEventArgs e)
     {
-        if (_isLoadingUi) return;
+        if (_isLoadingUi || !_service.IsAudioDriverInstalled) return;
         bool enable = MicListenBackToggle.IsChecked == true;
         _service.Audio.IsListenBackEnabled = enable;
         _service.NotifyAudioOptionsChanged();
@@ -1095,7 +1183,7 @@ public partial class MainWindow : Window
 
     private void AudioVolumeSlider_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
-        if (_isLoadingUi) return;
+        if (_isLoadingUi || !_service.IsAudioDriverInstalled) return;
         var cfg = ActiveConfig;
         cfg.HeadphoneVolume = (int)Math.Round(AuxVolSlider.Value);
         cfg.SpeakerVolume = (int)Math.Round(SpeakerVolSlider.Value);
@@ -1109,7 +1197,7 @@ public partial class MainWindow : Window
 
     private void AudioRouting_Changed(object sender, RoutedEventArgs e)
     {
-        if (_isLoadingUi) return;
+        if (_isLoadingUi || !_service.IsAudioDriverInstalled) return;
         if (sender is System.Windows.Controls.RadioButton rb && rb.Tag is string tag)
         {
             if (rb.GroupName == "AudioOutPath" && Enum.TryParse<ControllerAudioOutputPath>(tag, out var path))
@@ -1124,7 +1212,7 @@ public partial class MainWindow : Window
 
     private void AudioDspToggle_Changed(object sender, RoutedEventArgs e)
     {
-        if (_isLoadingUi) return;
+        if (_isLoadingUi || !_service.IsAudioDriverInstalled) return;
         ActiveConfig.MicEchoCancel = MicEchoCancelToggle.IsChecked == true;
         ActiveConfig.MicNoiseCancel = MicNoiseCancelToggle.IsChecked == true;
         _service.NotifyAudioOptionsChanged();
@@ -1133,7 +1221,7 @@ public partial class MainWindow : Window
 
     private void AudioAutoToggle_Changed(object sender, RoutedEventArgs e)
     {
-        if (_isLoadingUi) return;
+        if (_isLoadingUi || !_service.IsAudioDriverInstalled) return;
         _settings.AutoSwitchAudioOnConnect = AutoSwitchConnectToggle.IsChecked == true;
         _settings.AutoSwitchAudioOnJackInsert = AutoSwitchJackToggle.IsChecked == true;
         _settings.AutoRestoreAudioOnDisconnect = AutoRestoreAudioToggle.IsChecked == true;

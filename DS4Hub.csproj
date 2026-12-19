@@ -15,6 +15,7 @@
     <ApplicationIcon>Assets\ds4hub.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="Assets\VBCABLE_Driver_Pack.zip" LogicalName="DS4Hub.VBCABLE_Driver_Pack.zip" />
     <Reference Include="Nefarius.ViGEm.Client">
       <HintPath Condition="Exists('..\Nefarius.ViGEm.Client.dll')">..\Nefarius.ViGEm.Client.dll</HintPath>
       <HintPath Condition="!Exists('..\Nefarius.ViGEm.Client.dll')">Libs\Nefarius.ViGEm.Client.dll</HintPath>

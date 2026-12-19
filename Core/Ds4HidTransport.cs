@@ -990,14 +990,13 @@ public sealed class Ds4HidTransport : IDisposable
 
     public bool DisconnectBluetoothRadio()
     {
-        if (ConnectionType != Ds4ConnectionType.Bluetooth || string.IsNullOrEmpty(Serial))
+        if (ConnectionType != Ds4ConnectionType.Bluetooth)
             return false;
 
         try
         {
-            string cleanMac = Serial.Replace(":", "");
-            if (cleanMac.Length != 12) return false;
-            ulong btAddr = Convert.ToUInt64(cleanMac, 16);
+            if (!TryResolveBluetoothAddress(out ulong btAddr))
+                return false;
 
             var findParams = new BLUETOOTH_FIND_RADIO_PARAMS { dwSize = Marshal.SizeOf<BLUETOOTH_FIND_RADIO_PARAMS>() };
             IntPtr hFind = BluetoothFindFirstRadio(ref findParams, out IntPtr hRadio);
@@ -1023,6 +1022,39 @@ public sealed class Ds4HidTransport : IDisposable
             }
         }
         catch { }
+
+        return false;
+    }
+
+    private bool TryResolveBluetoothAddress(out ulong btAddr)
+    {
+        btAddr = 0;
+
+        // 1. Try Serial (expected format XX:XX:XX:XX:XX:XX or 12 hex chars)
+        if (!string.IsNullOrWhiteSpace(Serial))
+        {
+            string cleanMac = Serial.Replace(":", "").Replace("-", "").Trim();
+            if (cleanMac.Length == 12 &&
+                ulong.TryParse(cleanMac, System.Globalization.NumberStyles.HexNumber, null, out btAddr) &&
+                btAddr != 0)
+            {
+                return true;
+            }
+        }
+
+        // 2. Fallback: extract 12-hex-digit BT MAC token from Windows HID DevicePath
+        if (!string.IsNullOrWhiteSpace(DevicePath))
+        {
+            foreach (string part in DevicePath.Split('&', '#', '\\'))
+            {
+                if (part.Length == 12 &&
+                    ulong.TryParse(part, System.Globalization.NumberStyles.HexNumber, null, out btAddr) &&
+                    btAddr != 0)
+                {
+                    return true;
+                }
+            }
+        }
 
         return false;
     }

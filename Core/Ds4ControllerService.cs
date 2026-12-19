@@ -21,6 +21,7 @@ public sealed class Ds4ControllerService : IDisposable
     public bool IsDriverAvailable { get; private set; }
     public string DriverStatusMessage { get; private set; } = "Bağlanıyor...";
     public ControllerAudioManager Audio => _audio;
+    public bool IsAudioDriverInstalled => _audio.GetCachedSnapshot().VirtualCableFound;
 
     public int SelectedSlotIndex
     {
@@ -58,6 +59,7 @@ public sealed class Ds4ControllerService : IDisposable
     {
         _settings = settings;
         _settings.EnsureSlotsInitialized();
+        _audio.RefreshEndpoints();
 
         try
         {
@@ -163,6 +165,13 @@ public sealed class Ds4ControllerService : IDisposable
 
     private void RefreshBluetoothAudioOwnership()
     {
+        if (!IsAudioDriverInstalled)
+        {
+            for (int i = 0; i < MaxSlots; i++)
+                _slots[i].SetBluetoothAudioAllowed(false);
+            return;
+        }
+
         // Only one Bluetooth DS4 streams PC audio/mic at a time so multiple controllers never saturate the BT radio.
         int audioOwner = -1;
         var sel = _slots[_selectedSlotIndex];

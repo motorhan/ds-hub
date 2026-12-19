@@ -158,7 +158,7 @@ public sealed class ControllerSlot : IDisposable
         _outputDirty = true;
         var snap = GetStateSnapshot();
         SyncBluetoothAudioStreamer(snap.HeadphonesConnected);
-        if (syncWindowsEndpoints)
+        if (syncWindowsEndpoints && _audio.GetCachedSnapshot().VirtualCableFound)
         {
             var cfg = Config;
             int hpVol = cfg.HeadphoneVolume;
@@ -174,6 +174,9 @@ public sealed class ControllerSlot : IDisposable
 
     public void PlayAuxTestSound()
     {
+        if (!_audio.GetCachedSnapshot().VirtualCableFound)
+            return;
+
         if (IsBluetoothDs4)
         {
             var snap = GetStateSnapshot();
@@ -193,6 +196,9 @@ public sealed class ControllerSlot : IDisposable
 
     public void SetMicMuted(bool muted, bool fromHardwareButton = false)
     {
+        if (!_audio.GetCachedSnapshot().VirtualCableFound)
+            return;
+
         Config.MicMuted = muted;
         _outputDirty = true;
         int micVol = Config.MicVolume;
@@ -265,7 +271,8 @@ public sealed class ControllerSlot : IDisposable
         if (_btMic.IsActive)
             _btMic.Stop();
 
-        bool shouldStream = _isAttached && _btAudioAllowed && IsBluetoothDs4 && Config.Ds4BluetoothAudioEnabled;
+        bool audioDriverInstalled = _audio.GetCachedSnapshot().VirtualCableFound;
+        bool shouldStream = audioDriverInstalled && _isAttached && _btAudioAllowed && IsBluetoothDs4 && Config.Ds4BluetoothAudioEnabled;
         if (shouldStream)
         {
             bool toSpeaker = ShouldRouteBtToSpeaker(headphonesConnected);
@@ -309,6 +316,7 @@ public sealed class ControllerSlot : IDisposable
     private ControllerAudioOptions BuildAudioOptions(bool headphonesConnected)
     {
         var cfg = Config;
+        bool audioDriverInstalled = _audio.GetCachedSnapshot().VirtualCableFound;
         return new ControllerAudioOptions
         {
             HeadphoneVolume = cfg.HeadphoneVolume,
@@ -320,7 +328,7 @@ public sealed class ControllerSlot : IDisposable
             EchoCancel = cfg.MicEchoCancel,
             NoiseCancel = cfg.MicNoiseCancel,
             HeadphonesConnected = headphonesConnected,
-            BluetoothAudioActive = _btAudio.IsStreaming || (_btAudioAllowed && cfg.Ds4BluetoothAudioEnabled && IsBluetoothDs4),
+            BluetoothAudioActive = audioDriverInstalled && (_btAudio.IsStreaming || (_btAudioAllowed && cfg.Ds4BluetoothAudioEnabled && IsBluetoothDs4)),
             BluetoothMicActive = false
         };
     }
@@ -355,7 +363,7 @@ public sealed class ControllerSlot : IDisposable
                     ep = _audio.RefreshEndpoints();
                     if (ep.PlaybackFound || ep.CaptureFound) break;
                 }
-                if (isUsb && (ep.PlaybackFound || ep.CaptureFound))
+                if (isUsb && ep.VirtualCableFound && (ep.PlaybackFound || ep.CaptureFound))
                 {
                     if (_globalSettings.AutoSwitchAudioOnConnect)
                         _audio.SetBothControllerEndpointsAsDefault();
@@ -372,6 +380,7 @@ public sealed class ControllerSlot : IDisposable
         int lastBatterySent = -1;
         bool lastChargingSent = false;
         bool prevMuteBtn = false;
+        bool prevOptionsPsCombo = false;
         bool lastHeadphonesConnected = false;
         bool lastMicConnected = false;
         bool firstAudioStateSeen = false;
@@ -399,11 +408,25 @@ public sealed class ControllerSlot : IDisposable
                 var cfg = Config;
                 if (_hid.ParseInputReport(buffer, bytesRead, ref localState, cfg.LeftDeadzone, cfg.RightDeadzone))
                 {
+                    // Options + PS shortcut: power off / disconnect Bluetooth controller
+                    bool optionsPsCombo = localState.Options && localState.PS;
+                    if (optionsPsCombo && !prevOptionsPsCombo && _hid.ConnectionType == Ds4ConnectionType.Bluetooth)
+                    {
+                        prevOptionsPsCombo = true;
+                        _btMic.Stop();
+                        _btAudio.Stop();
+                        if (_hid.DisconnectBluetoothRadio())
+                        {
+                            break;
+                        }
+                    }
+                    prevOptionsPsCombo = optionsPsCombo;
+
                     localState.LatencyMs = emaLatencyMs;
                     _vigem.SubmitState(in localState);
                     _touchpad.Update(in localState, cfg.TouchpadMouseEnabled, cfg.TouchpadTapToClick, cfg.TouchpadSensitivity);
 
-                    if (_hid.IsDualSense && localState.Mute && !prevMuteBtn)
+                    if (_hid.IsDualSense && localState.Mute && !prevMuteBtn && _audio.GetCachedSnapshot().VirtualCableFound)
                     {
                         SetMicMuted(!cfg.MicMuted, fromHardwareButton: true);
                     }
@@ -421,7 +444,8 @@ public sealed class ControllerSlot : IDisposable
                         _outputDirty = true;
                         SyncBluetoothAudioStreamer(localState.HeadphonesConnected);
 
-                        if (hpJustPlugged && _globalSettings.AutoSwitchAudioOnJackInsert && _hid.ConnectionType == Ds4ConnectionType.Usb)
+                        bool audioDriverReady = _audio.GetCachedSnapshot().VirtualCableFound;
+                        if (audioDriverReady && hpJustPlugged && _globalSettings.AutoSwitchAudioOnJackInsert && _hid.ConnectionType == Ds4ConnectionType.Usb)
                         {
                             bool switchMicToo = localState.MicConnected || _hid.IsDualSense;
                             _ = Task.Run(() =>
@@ -430,7 +454,7 @@ public sealed class ControllerSlot : IDisposable
                                 if (switchMicToo) _audio.SetControllerCaptureAsDefault();
                             });
                         }
-                        else if (hpJustUnplugged && _globalSettings.AutoSwitchAudioOnJackInsert && _globalSettings.AutoRestoreAudioOnDisconnect)
+                        else if (audioDriverReady && hpJustUnplugged && _globalSettings.AutoSwitchAudioOnJackInsert && _globalSettings.AutoRestoreAudioOnDisconnect)
                         {
                             _ = Task.Run(() => _audio.RestorePreviousDefaults());
                         }

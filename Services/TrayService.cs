@@ -75,12 +75,16 @@ public sealed class TrayService : IDisposable
         _notifyIcon.DoubleClick += (_, _) => OpenRequested?.Invoke();
     }
 
-    public void UpdateState(in ControllerState state, bool isRunning, VirtualOutputMode mode, bool micMuted = false, int connectedCount = 0, int activeSlotNumber = 1)
+    public void UpdateState(in ControllerState state, bool isRunning, VirtualOutputMode mode, bool micMuted = false, int connectedCount = 0, int activeSlotNumber = 1, bool audioDriverInstalled = false)
     {
         _xboxItem.Checked = mode == VirtualOutputMode.Xbox360;
         _ds4Item.Checked = mode == VirtualOutputMode.DualShock4;
-        _micMuteItem.Checked = micMuted;
-        _micMuteItem.Text = micMuted ? "Mikrofonu Aç (Susturuldu)" : "Mikrofonu Sustur";
+        _switchAudioItem.Enabled = audioDriverInstalled;
+        _micMuteItem.Enabled = audioDriverInstalled;
+        _micMuteItem.Checked = audioDriverInstalled && micMuted;
+        _micMuteItem.Text = audioDriverInstalled
+            ? (micMuted ? "Mikrofonu Aç (Susturuldu)" : "Mikrofonu Sustur")
+            : "Mikrofonu Sustur (Ses Sürücüsü Gerekli)";
         _toggleRunItem.Text = isRunning ? "Hizmeti Durdur" : "Hizmeti Başlat";
 
         if (connectedCount > 1)
