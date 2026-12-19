@@ -30,7 +30,9 @@
 - **Touchpad Mouse** — Use the controller touchpad as a Windows mouse with single-tap left click, double-tap right click, and adjustable sensitivity.
 - **Audio & Microphone Suite** — Native USB audio on **DS4 v2** and **DualSense / Edge** (including DualSense built-in mic, 3.5mm AUX mic, and Echo/Noise cancellation DSP), plus DS4 Bluetooth wireless audio via the bundled **VB-CABLE** driver (Bluetooth audio menu stays locked until VB-CABLE is installed; Bluetooth mic requires a 3.5mm headset with mic).
 - **Quick Power-Off Shortcut** — Press **`Options + PS`** on a Bluetooth controller to power it off immediately.
-- **Profiles & Live Tester** — Built-in (`Default`, `FPS`, `Racing`) and custom profiles, radial deadzone tuning, and a model-aware live stick/trigger/button/rumble tester.
+- **Profiles & Live Tester** — Built-in (`Default`, `FPS`, `Racing`) and custom profiles, radial deadzone tuning, and a model-aware live stick/trigger/button & vibration tester.
+- **5-Language UI & Installer** — Choose between **English**, **Türkçe**, **Deutsch**, **Español**, and **日本語** during installation or switch live anytime in Settings.
+- **Automatic Update Checker** — Checks GitHub Releases silently on startup and offers a compact 1-click in-app updater whenever a newer version is available.
 - **Single-File App & Tray Integration** — Self-contained `DSHub.exe` with optional 1-click installation to `C:\DS Hub`, portable mode (`--portable`), Windows startup option, keyboard focus navigation, and system tray controls.
 
 ## Download & Installation

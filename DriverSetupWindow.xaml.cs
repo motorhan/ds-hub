@@ -34,7 +34,7 @@ public partial class DriverSetupWindow : Window
 
         if (_status.AllInstalled)
         {
-            ProgressText.Text = "Tüm gerekli sürücüler hazır!";
+            ProgressText.Text = AppLocalization.T("Drv_AllReady");
             ProgressText.Foreground = (WpfBrush)FindResource("SuccessBrush");
             await Task.Delay(450);
             DialogResult = true;
@@ -57,7 +57,7 @@ public partial class DriverSetupWindow : Window
 
         if (result.AllInstalled && !result.NeedsReboot)
         {
-            ProgressText.Text = result.Message;
+            ProgressText.Text = AppLocalization.T("Drv_AllReady");
             ProgressText.Foreground = (WpfBrush)FindResource("SuccessBrush");
             await Task.Delay(750);
             DialogResult = true;
@@ -67,7 +67,7 @@ public partial class DriverSetupWindow : Window
 
         ProgressText.Text = result.Message;
         ProgressText.Foreground = (WpfBrush)FindResource(result.NeedsReboot ? "WarningBrush" : "DangerBrush");
-        SkipBtn.Content = result.NeedsReboot ? "Devam Et" : "Şimdilik Geç";
+        SkipBtn.Content = AppLocalization.T(result.NeedsReboot ? "Drv_Continue" : "Drv_Skip");
         SkipBtn.IsEnabled = true;
         RetryBtn.Visibility = result.AllInstalled ? Visibility.Collapsed : Visibility.Visible;
     }
@@ -83,19 +83,19 @@ public partial class DriverSetupWindow : Window
         if (installed)
         {
             badge.Background = (WpfBrush)FindResource("SuccessSoftBrush");
-            text.Text = "Kurulu ✓";
+            text.Text = AppLocalization.T("Drv_Installed");
             text.Foreground = (WpfBrush)FindResource("SuccessBrush");
         }
         else if (installing)
         {
             badge.Background = (WpfBrush)FindResource("AccentSoftBrush");
-            text.Text = "Kuruluyor...";
+            text.Text = AppLocalization.T("Drv_Installing");
             text.Foreground = (WpfBrush)FindResource("AccentBrush");
         }
         else
         {
             badge.Background = new SolidColorBrush(WpfColor.FromArgb(0x22, 0xF5, 0x9E, 0x0B));
-            text.Text = "Kurulu Değil";
+            text.Text = AppLocalization.T("Drv_NotInstalled");
             text.Foreground = (WpfBrush)FindResource("WarningBrush");
         }
     }

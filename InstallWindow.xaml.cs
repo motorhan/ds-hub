@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
 using DS4Hub.Core;
+using DS4Hub.Models;
 
 namespace DS4Hub;
 
@@ -14,25 +15,61 @@ public enum InstallDialogChoice
 
 public partial class InstallWindow : Window
 {
-    public InstallDialogChoice Choice { get; private set; } = InstallDialogChoice.Cancel;
+    private readonly AppSettings _settings;
+    private bool _loadingLang = true;
 
-    public InstallWindow()
+    public InstallDialogChoice Choice { get; private set; } = InstallDialogChoice.Cancel;
+    public string SelectedLanguage => _settings.Language;
+
+    public InstallWindow(AppSettings? settings = null)
     {
+        _settings = settings ?? AppSettings.Load();
+        AppLocalization.ApplyLanguage(_settings.Language);
+
         InitializeComponent();
         SourceInitialized += (_, _) => EnableWindows11DarkTitleBar();
 
-        if (AppInstaller.IsInstalled())
+        SelectLangRadio(_settings.Language);
+        _loadingLang = false;
+        RefreshDynamicTitles();
+    }
+
+    private void SelectLangRadio(string lang)
+    {
+        string code = AppLocalization.NormalizeLanguage(lang);
+        LangTrRadio.IsChecked = code == "tr";
+        LangEnRadio.IsChecked = code == "en";
+        LangDeRadio.IsChecked = code == "de";
+        LangEsRadio.IsChecked = code == "es";
+        LangJaRadio.IsChecked = code == "ja";
+    }
+
+    private void RefreshDynamicTitles()
+    {
+        bool installed = AppInstaller.IsInstalled();
+        TitleText.Text = AppLocalization.T(installed ? "Install_UpdateTitle" : "Install_Title");
+        InstallBtn.Content = AppLocalization.T(installed ? "Install_BtnUpdate" : "Install_BtnInstall");
+    }
+
+    private void LangRadio_Checked(object sender, RoutedEventArgs e)
+    {
+        if (_loadingLang) return;
+        if (sender is System.Windows.Controls.RadioButton rb && rb.Tag is string code)
         {
-            TitleText.Text = "DS Hub Güncelleme";
-            InstallBtn.Content = "Güncelle ve Kur";
+            _settings.Language = AppLocalization.NormalizeLanguage(code);
+            AppLocalization.ApplyLanguage(_settings.Language);
+            _settings.Save();
+            RefreshDynamicTitles();
         }
     }
 
     private void InstallBtn_Click(object sender, RoutedEventArgs e)
     {
+        _settings.Save();
+
         InstallBtn.IsEnabled = false;
         RunPortableBtn.IsEnabled = false;
-        InstallBtn.Content = "Kuruluyor...";
+        InstallBtn.Content = AppLocalization.T("Install_Installing");
         StatusText.Visibility = Visibility.Collapsed;
 
         bool desktop = DesktopShortcutToggle.IsChecked == true;
@@ -49,16 +86,17 @@ public partial class InstallWindow : Window
         }
         else
         {
-            StatusText.Text = string.IsNullOrEmpty(error) ? "Kurulum tamamlanamadı." : error;
+            StatusText.Text = string.IsNullOrEmpty(error) ? AppLocalization.T("Install_Failed") : error;
             StatusText.Visibility = Visibility.Visible;
             InstallBtn.IsEnabled = true;
             RunPortableBtn.IsEnabled = true;
-            InstallBtn.Content = AppInstaller.IsInstalled() ? "Güncelle ve Kur" : @"C:\DS Hub'a Kur";
+            RefreshDynamicTitles();
         }
     }
 
     private void RunPortableBtn_Click(object sender, RoutedEventArgs e)
     {
+        _settings.Save();
         Choice = InstallDialogChoice.RunPortable;
         DialogResult = true;
         Close();

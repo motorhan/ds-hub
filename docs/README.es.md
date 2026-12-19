@@ -30,7 +30,9 @@
 - **Panel táctil como ratón** — Usa el touchpad como ratón en Windows con toque simple (clic izquierdo), doble toque (clic derecho) y sensibilidad ajustable.
 - **Audio y micrófono** — Audio USB nativo en **DS4 v2** y **DualSense / Edge** (incluye micrófono integrado DualSense, micrófono 3.5 mm AUX y cancelación de eco/ruido DSP), además de audio inalámbrico Bluetooth para DS4 con el controlador integrado **VB-CABLE**. *(El micrófono Bluetooth requiere auriculares de 3.5 mm con micrófono.)*
 - **Atajo de apagado rápido** — Pulsa **`Options + PS`** en un mando Bluetooth para apagarlo inmediatamente.
-- **Perfiles y probador en vivo** — Perfiles integrados (`Predeterminado`, `FPS`, `Carreras`) y personalizados, ajuste radial de zona muerta y probador en vivo adaptado a cada modelo.
+- **Perfiles y probador en vivo** — Perfiles integrados (`Predeterminado`, `FPS`, `Carreras`) y personalizados, ajuste radial de zona muerta y probador en vivo de botones y vibración adaptado a cada modelo.
+- **Interfaz e instalador en 5 idiomas** — Elige entre **English**, **Türkçe**, **Deutsch**, **Español** y **日本語** al instalar o cámbialo al instante en Ajustes.
+- **Comprobación automática de actualizaciones** — Verifica GitHub Releases al iniciar y muestra una ventana compacta para actualizar en 1 clic si hay una versión más reciente.
 - **Archivo único y bandeja del sistema** — Ejecutable independiente `DSHub.exe` sin necesidad de instalar .NET, instalación en 1 clic en `C:\DS Hub`, modo portátil (`--portable`), inicio con Windows, indicadores de foco de teclado y menú en la bandeja del sistema.
 
 ## Descarga e instalación

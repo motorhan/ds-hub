@@ -1,0 +1,77 @@
+<Window x:Class="DS4Hub.UpdateWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="{DynamicResource Upd_WindowTitle}"
+        Width="440" Height="320"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner"
+        Background="{StaticResource BgCanvas}"
+        Foreground="{StaticResource TextPrimary}"
+        FontFamily="Segoe UI Variable, Segoe UI">
+
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,14">
+            <Border Width="42" Height="42" CornerRadius="10" Background="{StaticResource AccentSoftBrush}" BorderBrush="{StaticResource AccentBrush}" BorderThickness="1" Margin="0,0,13,0">
+                <TextBlock Text="↑" FontSize="21" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="{DynamicResource Upd_Title}" FontSize="17" FontWeight="Bold" Foreground="{StaticResource TextPrimary}"/>
+                <TextBlock Text="{DynamicResource Upd_Subtitle}" FontSize="12" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,0"/>
+            </StackPanel>
+        </StackPanel>
+
+        <!-- Version & Notes Card -->
+        <Border Grid.Row="1" Style="{StaticResource CardBorder}" Padding="14,12">
+            <StackPanel>
+                <!-- Version Pills -->
+                <Grid Margin="0,0,0,10">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border Background="{StaticResource BgSurface}" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="1" CornerRadius="6" Padding="9,3">
+                            <TextBlock x:Name="CurrentVerText" Text="v1.0" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextSecondary}"/>
+                        </Border>
+                        <TextBlock Text="→" FontSize="13" FontWeight="Bold" Foreground="{StaticResource TextMuted}" Margin="8,0" VerticalAlignment="Center"/>
+                        <Border Background="{StaticResource SuccessSoftBrush}" BorderBrush="{StaticResource SuccessBrush}" BorderThickness="1" CornerRadius="6" Padding="9,3">
+                            <TextBlock x:Name="LatestVerText" Text="v1.1" FontSize="12" FontWeight="Bold" Foreground="{StaticResource SuccessBrush}"/>
+                        </Border>
+                    </StackPanel>
+                    <TextBlock x:Name="AssetSizeText" Text="" FontSize="11.5" Foreground="{StaticResource TextMuted}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                </Grid>
+
+                <!-- Release Notes Preview -->
+                <Border Background="{StaticResource BgSurface}" CornerRadius="8" Padding="11,9" Height="78">
+                    <TextBlock x:Name="NotesText" Text="" FontSize="11.5" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"/>
+                </Border>
+
+                <!-- Progress Area -->
+                <StackPanel x:Name="ProgressPanel" Margin="0,10,0,0" Visibility="Collapsed">
+                    <Border x:Name="ProgressTrack" Height="7" CornerRadius="3.5" Background="#0F131C" ClipToBounds="True" Margin="0,0,0,5">
+                        <Border x:Name="ProgressFill" Background="{StaticResource AccentBrush}" CornerRadius="3.5" HorizontalAlignment="Left" Width="0"/>
+                    </Border>
+                    <TextBlock x:Name="StatusText" Text="" FontSize="11.5" Foreground="{StaticResource AccentBrush}" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- Actions -->
+        <Grid Grid.Row="2" Margin="0,14,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="8"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <Button x:Name="LaterBtn" Grid.Column="0" Content="{DynamicResource Upd_Later}" Style="{StaticResource SecondaryButton}" Height="34" MinWidth="84" Click="LaterBtn_Click"/>
+            <Button x:Name="OpenBrowserBtn" Grid.Column="2" Content="{DynamicResource Upd_OpenBrowser}" Style="{StaticResource SecondaryButton}" Height="34" MinWidth="98" Click="OpenBrowserBtn_Click"/>
+            <Button x:Name="UpdateNowBtn" Grid.Column="4" Content="{DynamicResource Upd_UpdateNow}" Style="{StaticResource PrimaryButton}" Height="34" MinWidth="124" Click="UpdateNowBtn_Click"/>
+        </Grid>
+    </Grid>
+</Window>

@@ -30,7 +30,9 @@
 - **Dokunmatik Yüzey (Fare Modu)** — Touchpad'i Windows faresi olarak kullanın; tek dokunuş sol tık, çift dokunuş sağ tık ve ayarlanabilir hassasiyet.
 - **Ses & Mikrofon Yönetimi** — **DS4 v2** ve **DualSense / Edge** üzerinde yerel USB ses kartı desteği (DualSense dahili mikrofon, 3.5mm AUX mikrofon, Yankı & Gürültü önleme DSP), ayrıca dahili **VB-CABLE** ile DS4 Bluetooth kablosuz ses çıkışı (Bluetooth ses menüsü sürücü kurulmadan kilitlidir; Bluetooth mikrofon için 3.5mm mikrofonlu kulaklık gerektirir).
 - **Hızlı Kapatma Kısayolu** — Bluetooth ile bağlı kontrolcüyü anında kapatmak için **`Options + PS`** tuşlarına basın.
-- **Profiller & Canlı Test** — Hazır (`Varsayılan`, `FPS`, `Yarış`) ve özel kullanıcı profilleri, ölü bölge (deadzone) ayarı ve modele uyumlu canlı analog/tetik/tuş/titreşim testi.
+- **Profiller & Canlı Test** — Hazır (`Varsayılan`, `FPS`, `Yarış`) ve özel kullanıcı profilleri, ölü bölge (deadzone) ayarı ve modele uyumlu canlı analog/tetik/tuş & titreşim testi.
+- **5 Dilde Arayüz & Kurulum** — Kurulum sırasında veya Ayarlar üzerinden **Türkçe**, **English**, **Deutsch**, **Español** ve **日本語** dilleri arasında anlık geçiş yapın.
+- **Otomatik Güncelleme Kontrolü** — Açılışta GitHub Releases üzerinden son sürümü sessizce kontrol eder; yeni sürüm varsa kompakt pencereden tek tıkla günceller.
 - **Tek Dosya & Sistem Tepsisi** — Ek .NET kurulumu gerektirmeyen tek dosya `DSHub.exe`, `C:\DS Hub` dizinine tek tıkla kurulum, taşınabilir mod (`--portable`), Windows başlangıcında çalışma, klavye odak desteği ve sistem tepsisi kısayolları.
 
 ## İndirme ve Kurulum

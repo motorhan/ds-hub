@@ -13,6 +13,14 @@ public partial class App : System.Windows.Application
     {
         base.OnStartup(e);
 
+        // Self-update apply helper mode (`--apply-update "<targetExe>" [parentPid]`)
+        if (e.Args.Length >= 2 && e.Args[0].Equals("--apply-update", StringComparison.OrdinalIgnoreCase))
+        {
+            int code = AppUpdater.RunApplyUpdateHelper(e.Args);
+            Shutdown(code);
+            return;
+        }
+
         // Elevated one-shot helper mode for unified offline driver bootstrap (ViGEmBus + VB-CABLE)
         if (e.Args.Length >= 3 && e.Args[0].Equals("--install-drivers", StringComparison.OrdinalIgnoreCase))
         {
@@ -49,23 +57,27 @@ public partial class App : System.Windows.Application
         bool forcePortable = e.Args.Any(a => a.Equals("--portable", StringComparison.OrdinalIgnoreCase));
         bool hasMinimizedArg = e.Args.Any(a => a.Equals("--minimized", StringComparison.OrdinalIgnoreCase));
 
-        // If launched outside C:\DS Hub (single-EXE installer flow), offer 1-click install to C:\DS Hub + Desktop shortcut
+        var settings = AppSettings.Load();
+        AppLocalization.ApplyLanguage(settings.Language);
+
+        // If launched outside C:\DS Hub (single-EXE installer flow), offer 1-click install + language selection
         if (forceSetup || (!AppInstaller.IsRunningFromInstallDir() && !forcePortable && !hasMinimizedArg))
         {
-            var installWin = new InstallWindow();
+            var installWin = new InstallWindow(settings);
             installWin.ShowDialog();
             if (installWin.Choice != InstallDialogChoice.RunPortable)
             {
                 Shutdown(0);
                 return;
             }
+            AppLocalization.ApplyLanguage(settings.Language);
         }
 
         _singleInstanceMutex = new Mutex(true, "DSHub_SingleInstance_Mutex", out bool createdNew);
         if (!createdNew)
         {
             System.Windows.MessageBox.Show(
-                "DS Hub zaten çalışıyor. Sistem tepsisinden (sağ alt) açabilirsiniz.",
+                AppLocalization.T("App_AlreadyRunning"),
                 "DS Hub",
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
@@ -73,7 +85,6 @@ public partial class App : System.Windows.Application
             return;
         }
 
-        var settings = AppSettings.Load();
         bool startMinimized = settings.StartMinimized || hasMinimizedArg;
 
         // First-launch automatic offline driver setup (ViGEmBus + VB-CABLE bundled inside DSHub.exe)

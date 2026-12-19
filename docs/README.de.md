@@ -31,6 +31,8 @@
 - **Audio & Mikrofon** — Natives USB-Audio für **DS4 v2** und **DualSense / Edge** (inkl. integriertem DualSense-Mikrofon, 3,5-mm-AUX-Mikrofon sowie Echo-/Rauschunterdrückung) und kabelloses DS4-Bluetooth-Audio über den integrierten **VB-CABLE**-Treiber. *(Für das Bluetooth-Mikrofon ist ein 3,5-mm-Headset mit Mikrofon erforderlich.)*
 - **Schnell-Ausschalt-Kombination** — Drücken Sie **`Options + PS`** auf einem Bluetooth-Controller, um ihn sofort auszuschalten.
 - **Profile & Live-Tester** — Integrierte (`Standard`, `FPS`, `Rennen`) und eigene Profile, radiale Deadzone-Einstellung sowie modellabhängiger Echtzeit-Tester für Sticks, Trigger, Tasten und Vibration.
+- **5-sprachige Oberfläche & Installation** — Wählen Sie **English**, **Türkçe**, **Deutsch**, **Español** oder **日本語** bereits bei der Installation oder jederzeit live in den Einstellungen.
+- **Automatische Update-Prüfung** — Prüft beim Start im Hintergrund auf neue GitHub-Releases und bietet ein kompaktes 1-Klick-Update direkt in der App.
 - **Einzeldatei & System-Tray** — Eigenständige `DSHub.exe` ohne separate .NET-Installation, optionale 1-Klick-Installation nach `C:\DS Hub`, portabler Modus (`--portable`), Autostart, Tastaturfokus-Rahmen und System-Tray-Menü.
 
 ## Download & Installation

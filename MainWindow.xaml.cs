@@ -27,6 +27,7 @@ public partial class MainWindow : Window
     private string _vbCableInstallStatus = string.Empty;
     private int _lastLoadedSlotIndex = -1;
     private int _lastConnectedSlotsMask = -1;
+    private bool _updateCheckStarted;
 
     private ControllerSlotConfig ActiveConfig => _service.ActiveConfig;
 
@@ -75,6 +76,7 @@ public partial class MainWindow : Window
         _tray.ExitRequested += () => Dispatcher.Invoke(ExitApplication);
 
         SourceInitialized += (_, _) => EnableWindows11DarkTitleBar();
+        Loaded += (_, _) => BeginStartupUpdateCheck();
 
         LoadSettingsIntoUi();
         var initialState = _service.GetStateSnapshot();
@@ -108,7 +110,6 @@ public partial class MainWindow : Window
         UpdateLightbarPreview(100, false);
 
         RumbleSlider.Value = cfg.RumbleStrength;
-        RumbleValueText.Text = $"%{cfg.RumbleStrength}";
 
         TouchpadMouseToggle.IsChecked = cfg.TouchpadMouseEnabled;
         TouchpadTapToggle.IsChecked = cfg.TouchpadTapToClick;
@@ -124,8 +125,8 @@ public partial class MainWindow : Window
         SelectTriggerRadio(isLeft: false, cfg.RightTriggerMode);
         L2StrengthSlider.Value = cfg.LeftTriggerStrength;
         R2StrengthSlider.Value = cfg.RightTriggerStrength;
-        L2StrengthText.Text = $"Güç: %{cfg.LeftTriggerStrength}";
-        R2StrengthText.Text = $"Güç: %{cfg.RightTriggerStrength}";
+        L2StrengthText.Text = AppLocalization.F("Ds5_Strength", cfg.LeftTriggerStrength);
+        R2StrengthText.Text = AppLocalization.F("Ds5_Strength", cfg.RightTriggerStrength);
 
         SelectPlayerLedRadio(cfg.PlayerLedCount);
         UpdatePlayerLedPreview(cfg.PlayerLedCount);
@@ -168,14 +169,47 @@ public partial class MainWindow : Window
         StartMinimizedToggle.IsChecked = _settings.StartMinimized;
         RunAtStartupToggle.IsChecked = _settings.RunAtStartup;
 
-        DriverStatusText.Text = _service.DriverStatusMessage;
+        DriverStatusText.Text = _service.IsDriverAvailable ? AppLocalization.T("Set_DriverReady") : _service.DriverStatusMessage;
         DriverStatusText.Foreground = _service.IsDriverAvailable
             ? (WpfBrush)FindResource("SuccessBrush")
             : (WpfBrush)FindResource("DangerBrush");
         InstallVigemBtn.Visibility = _service.IsDriverAvailable ? Visibility.Collapsed : Visibility.Visible;
 
+        SelectSettingsLanguageRadio(_settings.Language);
         UpdateInstallStatusUi();
         RenderProfiles();
+    }
+
+    private void SelectSettingsLanguageRadio(string lang)
+    {
+        string code = AppLocalization.NormalizeLanguage(lang);
+        if (SetLangTr == null) return;
+        SetLangTr.IsChecked = code == "tr";
+        SetLangEn.IsChecked = code == "en";
+        SetLangDe.IsChecked = code == "de";
+        SetLangEs.IsChecked = code == "es";
+        SetLangJa.IsChecked = code == "ja";
+    }
+
+    private void AppLanguage_Checked(object sender, RoutedEventArgs e)
+    {
+        if (_isLoadingUi) return;
+        if (sender is System.Windows.Controls.RadioButton rb && rb.Tag is string code)
+        {
+            _settings.Language = AppLocalization.NormalizeLanguage(code);
+            AppLocalization.ApplyLanguage(_settings.Language);
+            _tray.RefreshLocalization();
+            _settings.Save();
+
+            _isLoadingUi = true;
+            LoadSettingsIntoUi();
+            _isLoadingUi = false;
+            UpdateServiceButtonUi();
+            _lastConnectedSlotsMask = -1; // refresh slot labels in new language
+            var s = _service.GetStateSnapshot();
+            var a = _service.Audio.GetCachedSnapshot();
+            UpdateAudioDriverGateUi(in s, in a);
+        }
     }
 
     private void SelectSlotRadioUi(int slotIndex)
@@ -236,7 +270,7 @@ public partial class MainWindow : Window
                     int slotIdx = connectedIndices[c];
                     Grid.SetColumn(radios[slotIdx], c * 2);
                     radios[slotIdx].Visibility = Visibility.Visible;
-                    titles[slotIdx].Text = $"Kol {c + 1}";
+                    titles[slotIdx].Text = AppLocalization.F("Slot_Label", c + 1);
                 }
             }
         }
@@ -302,21 +336,21 @@ public partial class MainWindow : Window
     {
         if (AppInstaller.IsRunningFromInstallDir())
         {
-            InstallLocationInfo.Text = $"{AppInstaller.InstallDir} (Kurulu)";
+            InstallLocationInfo.Text = AppLocalization.F("Set_InstalledTag", AppInstaller.InstallDir);
             InstallLocationInfo.Foreground = (WpfBrush)FindResource("SuccessBrush");
-            InstallActionBtn.Content = "Masaüstü Kısayolu Oluştur";
+            InstallActionBtn.Content = AppLocalization.T("Set_DesktopShortcut");
         }
         else if (AppInstaller.IsInstalled())
         {
-            InstallLocationInfo.Text = $"Taşınabilir Mod • {AppInstaller.InstallDir} mevcut";
+            InstallLocationInfo.Text = AppLocalization.F("Set_PortableExisting", AppInstaller.InstallDir);
             InstallLocationInfo.Foreground = (WpfBrush)FindResource("TextSecondary");
-            InstallActionBtn.Content = @"C:\DS Hub'ı Güncelle";
+            InstallActionBtn.Content = AppLocalization.T("Set_UpdateInstall");
         }
         else
         {
-            InstallLocationInfo.Text = "Taşınabilir Mod (Kurulu değil)";
+            InstallLocationInfo.Text = AppLocalization.T("Set_PortableNotInst");
             InstallLocationInfo.Foreground = (WpfBrush)FindResource("TextSecondary");
-            InstallActionBtn.Content = @"C:\DS Hub'a Kur";
+            InstallActionBtn.Content = AppLocalization.T("Install_BtnInstall");
         }
     }
 
@@ -347,16 +381,16 @@ public partial class MainWindow : Window
             string connLabel = s.ConnectionType == Ds4ConnectionType.Bluetooth ? "Bluetooth" : "USB";
             string modelTag = caps.DisplayModelName;
             ConnText.Text = connectedCount > 1
-                ? $"{connectedCount} Kol Bağlı • {modelTag} ({connLabel})"
+                ? AppLocalization.F("Status_MultiConnected", connectedCount, modelTag, connLabel)
                 : $"{modelTag} • {connLabel}";
             ConnText.Foreground = (WpfBrush)FindResource("SuccessBrush");
             ConnDot.Fill = (WpfBrush)FindResource("SuccessBrush");
             ConnBadge.Background = (WpfBrush)FindResource("SuccessSoftBrush");
 
-            string modeLabel = cfg.OutputMode == VirtualOutputMode.Xbox360 ? "Xbox 360 Modu" : "DualShock 4 Modu";
+            string modeLabel = AppLocalization.T(cfg.OutputMode == VirtualOutputMode.Xbox360 ? "Ctrl_XboxShort" : "Ctrl_Ds4Short");
             DeviceSubtitle.Text = connectedCount > 1
-                ? $"Kol {activeNum}: {modelTag} ({connLabel}) • {modeLabel}"
-                : $"Sanal Denetleyici: {modeLabel}";
+                ? AppLocalization.F("Status_MultiSlotSub", activeNum, modelTag, connLabel, modeLabel)
+                : AppLocalization.F("Status_VirtualMode", modeLabel);
 
             bool isDs5 = caps.IsDualSense;
             if (isDs5)
@@ -364,7 +398,7 @@ public partial class MainWindow : Window
                 Ds5Banner.Background = (WpfBrush)FindResource("SuccessSoftBrush");
                 Ds5Banner.BorderBrush = (WpfBrush)FindResource("SuccessBrush");
                 Ds5BannerDot.Fill = (WpfBrush)FindResource("SuccessBrush");
-                Ds5BannerText.Text = $"Kol {activeNum} ({modelTag}) bağlı — tetik ve LED ayarları anlık uygulanıyor.";
+                Ds5BannerText.Text = AppLocalization.F("Ds5_BannerActive", activeNum, modelTag);
                 Ds5BannerText.Foreground = (WpfBrush)FindResource("TextPrimary");
             }
             else
@@ -372,19 +406,19 @@ public partial class MainWindow : Window
                 Ds5Banner.Background = new SolidColorBrush(WpfColor.FromArgb(0x18, 0x4F, 0x8C, 0xFF));
                 Ds5Banner.BorderBrush = new SolidColorBrush(WpfColor.FromArgb(0x38, 0x4F, 0x8C, 0xFF));
                 Ds5BannerDot.Fill = (WpfBrush)FindResource("AccentBrush");
-                Ds5BannerText.Text = "DualSense (PS5 / Edge) bağlandığında otomatik etkinleşir.";
+                Ds5BannerText.Text = AppLocalization.T("Ds5_BannerDefault");
                 Ds5BannerText.Foreground = (WpfBrush)FindResource("TextSecondary");
             }
 
             BatteryPill.Visibility = Visibility.Visible;
             BatteryIcon.Text = s.IsCharging ? "⚡" : (s.BatteryPercent <= 20 ? "🪫" : "🔋");
-            BatteryText.Text = s.IsCharging ? $"%{s.BatteryPercent} Şarj" : $"%{s.BatteryPercent}";
+            BatteryText.Text = s.IsCharging ? AppLocalization.F("Status_Charging", s.BatteryPercent) : $"%{s.BatteryPercent}";
             BatteryText.Foreground = s.BatteryPercent <= 20 && !s.IsCharging
                 ? (WpfBrush)FindResource("DangerBrush")
                 : (WpfBrush)FindResource("TextPrimary");
 
             ConnectedDeviceInfo.Text = connectedCount > 1
-                ? $"{connectedCount} kol bağlı — Seçili: Kol {activeNum} ({modelTag}, {connLabel})"
+                ? $"{AppLocalization.F("Slot_Label", activeNum)} • {modelTag} ({connLabel})"
                 : $"{modelTag} ({connLabel})";
             DisconnectBtBtn.IsEnabled = s.ConnectionType == Ds4ConnectionType.Bluetooth;
 
@@ -394,8 +428,8 @@ public partial class MainWindow : Window
         else
         {
             ConnText.Text = connectedCount > 0
-                ? $"{connectedCount} Kol Bağlı • Kol {activeNum} Boş"
-                : (_service.IsRunning ? "Denetleyici Aranıyor..." : "Durduruldu");
+                ? AppLocalization.F("Status_MultiSlotEmpty", connectedCount, activeNum)
+                : AppLocalization.T(_service.IsRunning ? "Status_Searching" : "Status_Stopped");
             ConnText.Foreground = connectedCount > 0
                 ? (WpfBrush)FindResource("AccentBrush")
                 : (WpfBrush)FindResource("TextSecondary");
@@ -406,21 +440,19 @@ public partial class MainWindow : Window
                 ? (WpfBrush)FindResource("AccentSoftBrush")
                 : new SolidColorBrush(WpfColor.FromArgb(0x24, 0x64, 0x74, 0x8B));
             DeviceSubtitle.Text = connectedCount > 0
-                ? $"Kol {activeNum} için ön ayar yapabilirsiniz veya bağlı bir kolu seçin"
-                : (_service.IsRunning
-                    ? "USB veya Bluetooth bağlantısı bekleniyor (4 kola kadar desteklenir)"
-                    : "Hizmet durduruldu — başlatmak için sağdaki düğmeye tıklayın");
+                ? AppLocalization.F("Status_PreconfigSub", activeNum)
+                : AppLocalization.T(_service.IsRunning ? "Status_WaitingSub" : "Status_StoppedSub");
 
             Ds5Banner.Background = new SolidColorBrush(WpfColor.FromArgb(0x18, 0x4F, 0x8C, 0xFF));
             Ds5Banner.BorderBrush = new SolidColorBrush(WpfColor.FromArgb(0x38, 0x4F, 0x8C, 0xFF));
             Ds5BannerDot.Fill = (WpfBrush)FindResource("AccentBrush");
-            Ds5BannerText.Text = "DualSense (PS5 / Edge) bağlandığında anlık uygulanır.";
+            Ds5BannerText.Text = AppLocalization.T("Ds5_BannerDefault");
             Ds5BannerText.Foreground = (WpfBrush)FindResource("TextSecondary");
 
             BatteryPill.Visibility = Visibility.Collapsed;
             ConnectedDeviceInfo.Text = connectedCount > 0
-                ? $"{connectedCount} kol bağlı (Kol {activeNum} boş)"
-                : "Bağlı cihaz yok";
+                ? AppLocalization.F("Status_MultiSlotEmpty", connectedCount, activeNum)
+                : AppLocalization.T("Set_NoDevice");
             DisconnectBtBtn.IsEnabled = false;
         }
 
@@ -480,30 +512,30 @@ public partial class MainWindow : Window
             AudioControlsPanel.Visibility = Visibility.Collapsed;
             AudioControlsPanel.IsEnabled = false;
 
-            AudioDriverLockBadgeText.Text = "USB Ses Desteklenmiyor";
-            AudioDriverLockTitleText.Text = "DualShock 4 v1 Kablo İle Ses Desteklemez";
-            AudioDriverLockDescText.Text = "DualShock 4 v1 (CUH-ZCT1) donanımı USB bağlantısında ses kartı sunmaz. 3.5mm AUX kulaklık çıkışı için kontrolcüyü Bluetooth ile bağlayın.";
+            AudioDriverLockBadgeText.Text = AppLocalization.T("Audio_Ds4V1Badge");
+            AudioDriverLockTitleText.Text = AppLocalization.T("Audio_Ds4V1Title");
+            AudioDriverLockDescText.Text = AppLocalization.T("Audio_Ds4V1Desc");
 
             if (a.VirtualCableFound)
             {
-                AudioLockStatusText.Text = "VB-CABLE ses sürücüsü hazır — Bluetooth ile bağladığınızda kablosuz ses hemen açılır.";
+                AudioLockStatusText.Text = AppLocalization.T("Audio_Ds4V1Ready");
                 AudioLockStatusText.Foreground = (WpfBrush)FindResource("SuccessBrush");
                 AudioLockInstallBtn.Visibility = Visibility.Collapsed;
             }
             else
             {
                 AudioLockStatusText.Text = _vbCableInstalling
-                    ? (string.IsNullOrEmpty(_vbCableInstallStatus) ? "Dahili sürücü paketi kuruluyor..." : _vbCableInstallStatus)
-                    : "Bluetooth ile ses kullanmak için dahili VB-CABLE sürücüsünü şimdiden kurabilirsiniz.";
+                    ? (string.IsNullOrEmpty(_vbCableInstallStatus) ? AppLocalization.T("Audio_LockInstalling") : _vbCableInstallStatus)
+                    : AppLocalization.T("Audio_Ds4V1NeedVb");
                 AudioLockStatusText.Foreground = (WpfBrush)FindResource(_vbCableInstalling ? "AccentBrush" : "TextSecondary");
                 AudioLockInstallBtn.Visibility = Visibility.Visible;
                 AudioLockInstallBtn.IsEnabled = !_vbCableInstalling;
-                AudioLockInstallBtn.Content = _vbCableInstalling ? "Kuruluyor..." : "Ses Sürücüsünü Kur";
+                AudioLockInstallBtn.Content = AppLocalization.T(_vbCableInstalling ? "Drv_Installing" : "Audio_InstallBtn");
             }
             AudioLockRefreshBtn.IsEnabled = !_vbCableInstalling;
 
             SettingsAudioLockPill.Visibility = Visibility.Visible;
-            SettingsAudioLockPillText.Text = "DS4 v1 USB Ses Yok";
+            SettingsAudioLockPillText.Text = AppLocalization.T("Audio_Ds4V1Badge");
             SettingsAudioControls.IsEnabled = false;
             SettingsAudioControls.Opacity = 0.42;
             return false;
@@ -516,16 +548,16 @@ public partial class MainWindow : Window
             AudioControlsPanel.Visibility = Visibility.Collapsed;
             AudioControlsPanel.IsEnabled = false;
 
-            AudioDriverLockBadgeText.Text = "USB Kablosu Gerekli";
-            AudioDriverLockTitleText.Text = "DualSense Ses & Dahili Mikrofon İçin USB Gerekir";
-            AudioDriverLockDescText.Text = "DualSense / DualSense Edge denetleyicilerinin dahili mikrofonu, 3.5mm AUX çıkışı ve hoparlörü Windows üzerinde yalnızca USB kablosu ile çalışır.";
-            AudioLockStatusText.Text = "Uyarlanabilir tetik ve LED ayarları Bluetooth'ta aktif kalır; ses için USB ile bağlayın.";
+            AudioDriverLockBadgeText.Text = AppLocalization.T("Audio_Ds5BtBadge");
+            AudioDriverLockTitleText.Text = AppLocalization.T("Audio_Ds5BtTitle");
+            AudioDriverLockDescText.Text = AppLocalization.T("Audio_Ds5BtDesc");
+            AudioLockStatusText.Text = AppLocalization.T("Audio_Ds5BtHint");
             AudioLockStatusText.Foreground = (WpfBrush)FindResource("TextSecondary");
             AudioLockInstallBtn.Visibility = Visibility.Collapsed;
             AudioLockRefreshBtn.IsEnabled = true;
 
             SettingsAudioLockPill.Visibility = Visibility.Visible;
-            SettingsAudioLockPillText.Text = "DualSense USB Gerekir";
+            SettingsAudioLockPillText.Text = AppLocalization.T("Audio_Ds5BtBadge");
             SettingsAudioControls.IsEnabled = false;
             SettingsAudioControls.Opacity = 0.42;
             return false;
@@ -552,34 +584,34 @@ public partial class MainWindow : Window
         AudioControlsPanel.IsEnabled = installed;
 
         SettingsAudioLockPill.Visibility = installed ? Visibility.Collapsed : Visibility.Visible;
-        SettingsAudioLockPillText.Text = "Ses Sürücüsü Gerekli";
+        SettingsAudioLockPillText.Text = AppLocalization.T("Audio_LockBadge");
         SettingsAudioControls.IsEnabled = installed;
         SettingsAudioControls.Opacity = installed ? 1.0 : 0.42;
 
         if (!installed)
         {
-            AudioDriverLockBadgeText.Text = "Ses Sürücüsü Gerekli";
-            AudioDriverLockTitleText.Text = "Ses & Mikrofon Özellikleri Kilitli";
-            AudioDriverLockDescText.Text = "Bluetooth ses çıkışı ve ses menüsünü kullanabilmek için uygulama içindeki dahili VB-CABLE sanal ses sürücüsünü kurmanız gerekir.";
+            AudioDriverLockBadgeText.Text = AppLocalization.T("Audio_LockBadge");
+            AudioDriverLockTitleText.Text = AppLocalization.T("Audio_LockTitle");
+            AudioDriverLockDescText.Text = AppLocalization.T("Audio_LockDesc");
             AudioLockInstallBtn.Visibility = Visibility.Visible;
 
             if (_vbCableInstalling)
             {
                 AudioLockInstallBtn.IsEnabled = false;
-                AudioLockInstallBtn.Content = "Kuruluyor...";
+                AudioLockInstallBtn.Content = AppLocalization.T("Drv_Installing");
                 AudioLockRefreshBtn.IsEnabled = false;
                 AudioLockStatusText.Text = string.IsNullOrEmpty(_vbCableInstallStatus)
-                    ? "Dahili sürücü paketi kuruluyor..."
+                    ? AppLocalization.T("Audio_LockInstalling")
                     : _vbCableInstallStatus;
                 AudioLockStatusText.Foreground = (WpfBrush)FindResource("AccentBrush");
             }
             else
             {
                 AudioLockInstallBtn.IsEnabled = true;
-                AudioLockInstallBtn.Content = "Ses Sürücüsünü Kur";
+                AudioLockInstallBtn.Content = AppLocalization.T("Audio_InstallBtn");
                 AudioLockRefreshBtn.IsEnabled = true;
                 AudioLockStatusText.Text = string.IsNullOrEmpty(_vbCableInstallStatus)
-                    ? "Dahili sürücü paketi hazır — tek tıkla çevrimdışı kurulur."
+                    ? AppLocalization.T("Audio_LockReady")
                     : _vbCableInstallStatus;
                 AudioLockStatusText.Foreground = (WpfBrush)FindResource("TextSecondary");
             }
@@ -630,8 +662,8 @@ public partial class MainWindow : Window
             AudioBanner.Background = (WpfBrush)FindResource("SuccessSoftBrush");
             AudioBanner.BorderBrush = (WpfBrush)FindResource("SuccessBrush");
             AudioBannerDot.Fill = (WpfBrush)FindResource("SuccessBrush");
-            string target = btAudio.RoutingToSpeaker ? "Dahili Hoparlör" : "3.5mm AUX";
-            AudioBannerText.Text = $"Bluetooth kablosuz ses aktif → {target}";
+            string target = btAudio.RoutingToSpeaker ? AppLocalization.T("Audio_SpkVol") : "3.5mm AUX";
+            AudioBannerText.Text = AppLocalization.F("Audio_BannerBtActive", target);
             AudioBannerText.Foreground = (WpfBrush)FindResource("TextPrimary");
         }
         else if (anyDisabled)
@@ -639,7 +671,7 @@ public partial class MainWindow : Window
             AudioBanner.Background = new SolidColorBrush(WpfColor.FromArgb(0x22, 0xF5, 0x9E, 0x0B));
             AudioBanner.BorderBrush = (WpfBrush)FindResource("WarningBrush");
             AudioBannerDot.Fill = (WpfBrush)FindResource("WarningBrush");
-            AudioBannerText.Text = "Kontrolcü ses cihazı Windows'ta devre dışı. Sağdaki düğmeyle etkinleştirin.";
+            AudioBannerText.Text = AppLocalization.T("Audio_BannerDisabled");
             AudioBannerText.Foreground = (WpfBrush)FindResource("TextPrimary");
         }
         else if (s.IsConnected && s.ConnectionType == Ds4ConnectionType.Bluetooth && !a.PlaybackFound && !a.CaptureFound)
@@ -647,9 +679,7 @@ public partial class MainWindow : Window
             AudioBanner.Background = new SolidColorBrush(WpfColor.FromArgb(0x22, 0xF5, 0x9E, 0x0B));
             AudioBanner.BorderBrush = (WpfBrush)FindResource("WarningBrush");
             AudioBannerDot.Fill = (WpfBrush)FindResource("WarningBrush");
-            AudioBannerText.Text = isDs5
-                ? "DualSense ses çıkışı için USB kablo ile bağlayın."
-                : "DS4 Bluetooth bağlı — AUX ses için Bluetooth Kablosuz Ses anahtarını açın.";
+            AudioBannerText.Text = AppLocalization.T(isDs5 ? "Audio_Ds5BtHint" : "Audio_BannerDs4Bt");
             AudioBannerText.Foreground = (WpfBrush)FindResource("TextPrimary");
         }
         else if (s.IsConnected && s.ConnectionType == Ds4ConnectionType.Usb && !a.PlaybackFound && !a.CaptureFound)
@@ -657,9 +687,7 @@ public partial class MainWindow : Window
             AudioBanner.Background = new SolidColorBrush(WpfColor.FromArgb(0x22, 0xF5, 0x9E, 0x0B));
             AudioBanner.BorderBrush = (WpfBrush)FindResource("WarningBrush");
             AudioBannerDot.Fill = (WpfBrush)FindResource("WarningBrush");
-            AudioBannerText.Text = s.ProductId == 0x05C4
-                ? "DS4 v1 USB ses desteklemez — 3.5mm AUX için Bluetooth ile bağlayın."
-                : "USB ses cihazı algılanamadı. Kabloyu kontrol edip Yenile'ye tıklayın.";
+            AudioBannerText.Text = AppLocalization.T(s.ProductId == 0x05C4 ? "Audio_Ds4V1Title" : "Audio_BannerUsbMissing");
             AudioBannerText.Foreground = (WpfBrush)FindResource("TextPrimary");
         }
         else if (a.PlaybackFound || a.CaptureFound)
@@ -667,7 +695,7 @@ public partial class MainWindow : Window
             AudioBanner.Background = (WpfBrush)FindResource("SuccessSoftBrush");
             AudioBanner.BorderBrush = (WpfBrush)FindResource("SuccessBrush");
             AudioBannerDot.Fill = (WpfBrush)FindResource("SuccessBrush");
-            AudioBannerText.Text = "USB ses arabirimi hazır — 3.5mm AUX ve mikrofon aktif.";
+            AudioBannerText.Text = AppLocalization.T("Audio_BannerUsbReady");
             AudioBannerText.Foreground = (WpfBrush)FindResource("TextPrimary");
         }
         else
@@ -675,53 +703,51 @@ public partial class MainWindow : Window
             AudioBanner.Background = new SolidColorBrush(WpfColor.FromArgb(0x18, 0x4F, 0x8C, 0xFF));
             AudioBanner.BorderBrush = new SolidColorBrush(WpfColor.FromArgb(0x38, 0x4F, 0x8C, 0xFF));
             AudioBannerDot.Fill = (WpfBrush)FindResource("AccentBrush");
-            AudioBannerText.Text = "DS4 v1 için Bluetooth, DS4 v2 / DualSense için USB ile ses çıkışını kullanın.";
+            AudioBannerText.Text = AppLocalization.T("Audio_BannerIdle");
             AudioBannerText.Foreground = (WpfBrush)FindResource("TextSecondary");
         }
 
-        // DS4 Bluetooth Wireless Audio Pill (clean user-facing status without debug telemetry)
+        // DS4 Bluetooth Wireless Audio Pill
         if (btAudio.IsStreaming)
         {
             BtAudioStatePill.Background = (WpfBrush)FindResource("SuccessSoftBrush");
-            BtAudioStateText.Text = "Canlı";
+            BtAudioStateText.Text = AppLocalization.T("Audio_Live");
             BtAudioStateText.Foreground = (WpfBrush)FindResource("SuccessBrush");
-            string routeLabel = btAudio.RoutingToSpeaker ? "Dahili Hoparlör" : "3.5mm AUX";
-            BtAudioSubText.Text = btAudio.UsingVirtualCable
-                ? $"Sanal çıkış üzerinden {routeLabel} aktif"
-                : $"{routeLabel} üzerinden canlı ses aktarımı";
+            string routeLabel = btAudio.RoutingToSpeaker ? AppLocalization.T("Audio_SpkVol") : "3.5mm AUX";
+            BtAudioSubText.Text = AppLocalization.F("Audio_BannerBtActive", routeLabel);
         }
         else if (isDs4Bt)
         {
             BtAudioStatePill.Background = new SolidColorBrush(WpfColor.FromArgb(0x24, 0x64, 0x74, 0x8B));
-            BtAudioStateText.Text = "Kapalı";
+            BtAudioStateText.Text = AppLocalization.T("Audio_Off");
             BtAudioStateText.Foreground = (WpfBrush)FindResource("TextSecondary");
-            BtAudioSubText.Text = "Bluetooth bağlı — AUX ses için açabilirsiniz";
+            BtAudioSubText.Text = AppLocalization.T("Audio_BtSubDefault");
         }
         else
         {
             BtAudioStatePill.Background = new SolidColorBrush(WpfColor.FromArgb(0x24, 0x64, 0x74, 0x8B));
-            BtAudioStateText.Text = ActiveConfig.Ds4BluetoothAudioEnabled ? "Hazır" : "Kapalı";
+            BtAudioStateText.Text = AppLocalization.T(ActiveConfig.Ds4BluetoothAudioEnabled ? "Audio_Ready" : "Audio_Off");
             BtAudioStateText.Foreground = (WpfBrush)FindResource("TextSecondary");
-            BtAudioSubText.Text = "DS4 Bluetooth bağlandığında otomatik başlar";
+            BtAudioSubText.Text = AppLocalization.T("Audio_BtSubDefault");
         }
 
         // AUX Jack Badge
         if (s.IsConnected && s.HeadphonesConnected)
         {
             AuxJackBadge.Background = (WpfBrush)FindResource("SuccessSoftBrush");
-            AuxJackBadgeText.Text = "AUX Takılı";
+            AuxJackBadgeText.Text = AppLocalization.T("Audio_AuxPlugged");
             AuxJackBadgeText.Foreground = (WpfBrush)FindResource("SuccessBrush");
         }
         else if (s.IsConnected && ActiveConfig.AudioOutputPath == ControllerAudioOutputPath.Headphones)
         {
             AuxJackBadge.Background = new SolidColorBrush(WpfColor.FromArgb(0x22, 0xF5, 0x9E, 0x0B));
-            AuxJackBadgeText.Text = "AUX Aktif";
+            AuxJackBadgeText.Text = AppLocalization.T("Audio_AuxActive");
             AuxJackBadgeText.Foreground = (WpfBrush)FindResource("WarningBrush");
         }
         else
         {
             AuxJackBadge.Background = new SolidColorBrush(WpfColor.FromArgb(0x24, 0x64, 0x74, 0x8B));
-            AuxJackBadgeText.Text = s.IsConnected ? "AUX Yok" : "Bekleniyor";
+            AuxJackBadgeText.Text = AppLocalization.T(s.IsConnected ? "Audio_AuxNone" : "Audio_Waiting");
             AuxJackBadgeText.Foreground = (WpfBrush)FindResource("TextSecondary");
         }
 
@@ -802,14 +828,14 @@ public partial class MainWindow : Window
         bool hasSelectablePlayback = a.PlaybackFound || a.VirtualCableFound;
         bool playbackIsDef = a.PlaybackFound ? a.PlaybackIsDefault : a.VirtualCableIsDefault;
         SetAuxDefaultBtn.IsEnabled = hasSelectablePlayback && !playbackIsDef;
-        SetAuxDefaultBtn.Content = playbackIsDef ? "Varsayılan Çıkış ✓" : "Varsayılan Çıkış Yap";
+        SetAuxDefaultBtn.Content = AppLocalization.T(playbackIsDef ? "Audio_SetOutDefOk" : "Audio_SetOutDef");
         TestAuxBtn.IsEnabled = (a.PlaybackFound && !a.PlaybackDisabled) || isDs4Bt;
 
         // Mic Status Badge
         if (ActiveConfig.MicMuted)
         {
             MicStatusBadge.Background = (WpfBrush)FindResource("DangerSoftBrush");
-            MicStatusBadgeText.Text = "Susturuldu";
+            MicStatusBadgeText.Text = AppLocalization.T("Audio_Muted");
             MicStatusBadgeText.Foreground = (WpfBrush)FindResource("DangerBrush");
         }
         else if (s.IsConnected && s.MicConnected)
@@ -821,13 +847,13 @@ public partial class MainWindow : Window
         else if (s.IsConnected && isDs5)
         {
             MicStatusBadge.Background = (WpfBrush)FindResource("SuccessSoftBrush");
-            MicStatusBadgeText.Text = "Dahili Mic";
+            MicStatusBadgeText.Text = AppLocalization.T("Audio_BuiltIn");
             MicStatusBadgeText.Foreground = (WpfBrush)FindResource("SuccessBrush");
         }
         else
         {
             MicStatusBadge.Background = new SolidColorBrush(WpfColor.FromArgb(0x24, 0x64, 0x74, 0x8B));
-            MicStatusBadgeText.Text = a.CaptureFound ? "Hazır" : "Bekleniyor";
+            MicStatusBadgeText.Text = AppLocalization.T(a.CaptureFound ? "Audio_Ready" : "Audio_Waiting");
             MicStatusBadgeText.Foreground = (WpfBrush)FindResource("TextSecondary");
         }
 
@@ -835,22 +861,21 @@ public partial class MainWindow : Window
         if (a.CaptureFound)
         {
             MicEndpointNameText.Text = a.CaptureDisabled
-                ? $"{a.CaptureName} (Devre Dışı)"
-                : (a.CaptureIsDefault ? $"{a.CaptureName} • Varsayılan" : a.CaptureName);
+                ? $"{a.CaptureName}"
+                : (a.CaptureIsDefault ? $"{a.CaptureName} • ✓" : a.CaptureName);
             MicEndpointNameText.Foreground = a.CaptureIsDefault
                 ? (WpfBrush)FindResource("SuccessBrush")
                 : (WpfBrush)FindResource("TextSecondary");
         }
         else
         {
-            MicEndpointNameText.Text = s.IsConnected && s.ConnectionType == Ds4ConnectionType.Bluetooth
-                ? "Mikrofonlu kulaklık bağlantısı bekleniyor"
-                : "Mikrofon bağlantısı bekleniyor";
+            MicEndpointNameText.Text = AppLocalization.T(
+                s.IsConnected && s.ConnectionType == Ds4ConnectionType.Bluetooth ? "Audio_MicWaitBt" : "Audio_MicWait");
             MicEndpointNameText.Foreground = (WpfBrush)FindResource("TextMuted");
         }
 
         SetMicDefaultBtn.IsEnabled = a.CaptureFound && !a.CaptureIsDefault;
-        SetMicDefaultBtn.Content = a.CaptureIsDefault ? "Varsayılan Mikrofon ✓" : "Varsayılan Mikrofon Yap";
+        SetMicDefaultBtn.Content = AppLocalization.T(a.CaptureIsDefault ? "Audio_SetMicDefOk" : "Audio_SetMicDef");
 
         UpdateAudioQuickButtons(in s, in a);
 
@@ -884,12 +909,12 @@ public partial class MainWindow : Window
     {
         if (ActiveConfig.MicMuted)
         {
-            ToggleMicMuteBtn.Content = "Sesi Aç";
+            ToggleMicMuteBtn.Content = AppLocalization.T("Audio_Unmute");
             ToggleMicMuteBtn.Foreground = (WpfBrush)FindResource("DangerBrush");
         }
         else
         {
-            ToggleMicMuteBtn.Content = "Sustur";
+            ToggleMicMuteBtn.Content = AppLocalization.T("Audio_Mute");
             ToggleMicMuteBtn.Foreground = (WpfBrush)FindResource("TextPrimary");
         }
     }
@@ -975,7 +1000,7 @@ public partial class MainWindow : Window
         var (r, g, b) = _service.ComputeEffectiveLightbarColor(battPct, charging);
         LightbarPreview.Background = new SolidColorBrush(WpfColor.FromRgb(r, g, b));
         LightbarHexText.Text = cfg.LightbarBatteryMode
-            ? "Otomatik"
+            ? AppLocalization.T("Ctrl_Auto")
             : $"#{cfg.LightbarR:X2}{cfg.LightbarG:X2}{cfg.LightbarB:X2}";
         TextBrightness.Text = $"%{cfg.LightbarBrightness}";
         ColorPalettePanel.Opacity = cfg.LightbarBatteryMode ? 0.42 : 1.0;
@@ -1122,12 +1147,12 @@ public partial class MainWindow : Window
         StartStopBtn.ClearValue(BackgroundProperty);
         if (_service.IsRunning)
         {
-            StartStopBtn.Content = "Durdur";
+            StartStopBtn.Content = AppLocalization.T("Btn_Stop");
             StartStopBtn.Style = (Style)FindResource("DangerSecondaryButton");
         }
         else
         {
-            StartStopBtn.Content = "Başlat";
+            StartStopBtn.Content = AppLocalization.T("Btn_Start");
             StartStopBtn.Style = (Style)FindResource("PrimaryButton");
         }
         StartStopBtn.Height = 34;
@@ -1474,8 +1499,8 @@ public partial class MainWindow : Window
         var cfg = ActiveConfig;
         cfg.LeftTriggerStrength = (int)Math.Round(L2StrengthSlider.Value);
         cfg.RightTriggerStrength = (int)Math.Round(R2StrengthSlider.Value);
-        L2StrengthText.Text = $"Güç: %{cfg.LeftTriggerStrength}";
-        R2StrengthText.Text = $"Güç: %{cfg.RightTriggerStrength}";
+        L2StrengthText.Text = AppLocalization.F("Ds5_Strength", cfg.LeftTriggerStrength);
+        R2StrengthText.Text = AppLocalization.F("Ds5_Strength", cfg.RightTriggerStrength);
         _service.NotifyDualSenseOptionsChanged();
         _settings.Save();
     }
@@ -1648,7 +1673,7 @@ public partial class MainWindow : Window
         if (existing == null) return;
 
         var confirm = System.Windows.MessageBox.Show(
-            $"\"{existing.Name}\" profili silinsin mi?",
+            AppLocalization.F("Ctrl_DeleteConfirm", existing.Name),
             "DS Hub",
             MessageBoxButton.YesNo,
             MessageBoxImage.Question);
@@ -1827,7 +1852,6 @@ public partial class MainWindow : Window
     {
         if (_isLoadingUi) return;
         ActiveConfig.RumbleStrength = (int)Math.Round(RumbleSlider.Value);
-        RumbleValueText.Text = $"%{ActiveConfig.RumbleStrength}";
         _settings.Save();
     }
 
@@ -1925,7 +1949,7 @@ public partial class MainWindow : Window
             if (AppInstaller.CreateDesktopShortcutOnly(out string err))
             {
                 System.Windows.MessageBox.Show(
-                    "Masaüstü kısayolu oluşturuldu (DS Hub).",
+                    AppLocalization.T("Set_ShortcutOk"),
                     "DS Hub",
                     MessageBoxButton.OK,
                     MessageBoxImage.Information);
@@ -1933,7 +1957,7 @@ public partial class MainWindow : Window
             else
             {
                 System.Windows.MessageBox.Show(
-                    $"Kısayol oluşturulamadı: {err}",
+                    AppLocalization.F("Set_ShortcutErr", err),
                     "DS Hub",
                     MessageBoxButton.OK,
                     MessageBoxImage.Warning);
@@ -1941,7 +1965,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        var dlg = new InstallWindow { Owner = this };
+        var dlg = new InstallWindow(_settings) { Owner = this };
         dlg.ShowDialog();
         if (dlg.Choice == InstallDialogChoice.InstalledAndLaunched)
         {
@@ -1954,6 +1978,34 @@ public partial class MainWindow : Window
     }
 
     private void FullExitBtn_Click(object sender, RoutedEventArgs e) => ExitApplication();
+
+    private void BeginStartupUpdateCheck()
+    {
+        if (_updateCheckStarted) return;
+        _updateCheckStarted = true;
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await Task.Delay(1500);
+                var update = await AppUpdater.CheckForUpdateAsync();
+                if (update == null) return;
+
+                await Dispatcher.InvokeAsync(() =>
+                {
+                    if (_allowClose || !IsLoaded) return;
+                    var dlg = new UpdateWindow(update) { Owner = this };
+                    dlg.ShowDialog();
+                    if (dlg.UpdateLaunched)
+                    {
+                        ExitApplication();
+                    }
+                });
+            }
+            catch { }
+        });
+    }
 
     private void Window_Closing(object? sender, CancelEventArgs e)
     {
