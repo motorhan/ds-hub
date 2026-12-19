@@ -4,11 +4,12 @@
 
 **PlayStation DualShock 4 & DualSense Controller-Manager für Windows**
 
+[![Webseite](https://img.shields.io/badge/Webseite-dshub.orhanunal.com.tr-4F8CFF?style=flat-square)](https://dshub.orhanunal.com.tr/)
 [![Release](https://img.shields.io/github/v/release/motorhan/ds-hub?style=flat-square&color=4F8CFF)](https://github.com/motorhan/ds-hub/releases/latest)
 [![Plattform](https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-0078D6?style=flat-square)](https://github.com/motorhan/ds-hub/releases/latest)
 [![.NET](https://img.shields.io/badge/.NET-10.0%20WPF-512BD4?style=flat-square)](https://dotnet.microsoft.com/)
 
-[English](../README.md) · [Türkçe](README.tr.md) · **Deutsch** · [Español](README.es.md) · [日本語](README.ja.md)
+🌐 [**Offizielle Webseite**](https://dshub.orhanunal.com.tr/) · [English](../README.md) · [Türkçe](README.tr.md) · **Deutsch** · [Español](README.es.md) · [日本語](README.ja.md)
 
 </div>
 

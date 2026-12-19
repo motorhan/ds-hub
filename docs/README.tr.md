@@ -4,11 +4,12 @@
 
 **Windows için PlayStation DualShock 4 & DualSense Denetleyici Yöneticisi**
 
+[![Web Sitesi](https://img.shields.io/badge/Web%20Sitesi-dshub.orhanunal.com.tr-4F8CFF?style=flat-square)](https://dshub.orhanunal.com.tr/)
 [![Sürüm](https://img.shields.io/github/v/release/motorhan/ds-hub?style=flat-square&color=4F8CFF)](https://github.com/motorhan/ds-hub/releases/latest)
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-0078D6?style=flat-square)](https://github.com/motorhan/ds-hub/releases/latest)
 [![.NET](https://img.shields.io/badge/.NET-10.0%20WPF-512BD4?style=flat-square)](https://dotnet.microsoft.com/)
 
-[English](../README.md) · **Türkçe** · [Deutsch](README.de.md) · [Español](README.es.md) · [日本語](README.ja.md)
+🌐 [**Resmi Web Sitesi**](https://dshub.orhanunal.com.tr/) · [English](../README.md) · **Türkçe** · [Deutsch](README.de.md) · [Español](README.es.md) · [日本語](README.ja.md)
 
 </div>
 
