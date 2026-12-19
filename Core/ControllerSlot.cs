@@ -36,6 +36,8 @@ public sealed class ControllerSlot : IDisposable
     public string DevicePath => _hid.DevicePath;
     public string Serial => _hid.Serial;
     public bool IsBluetoothDs4 => _hid.IsConnected && !_hid.IsDualSense && _hid.ConnectionType == Ds4ConnectionType.Bluetooth;
+    public bool SupportsNativeUsbAudio => _hid.IsConnected && _hid.ConnectionType == Ds4ConnectionType.Usb && (_hid.IsDualSense || _hid.ProductId != 0x05C4);
+    public bool IsAudioFeatureAllowed => SupportsNativeUsbAudio || (_audio.GetCachedSnapshot().VirtualCableFound && (!IsConnected || IsBluetoothDs4));
     public Ds4BluetoothAudioStreamer BluetoothAudio => _btAudio;
     public Ds4BluetoothMicBridge BluetoothMic => _btMic;
 
@@ -141,6 +143,15 @@ public sealed class ControllerSlot : IDisposable
         }
     }
 
+    public void AttachVigemClient(ViGEmClient sharedClient)
+    {
+        _vigem.AttachSharedClient(sharedClient);
+        if (_isAttached && _hid.IsConnected)
+        {
+            _vigem.PlugIn(Config.OutputMode);
+        }
+    }
+
     public void NotifyOutputDirty()
     {
         _outputDirty = true;
@@ -158,7 +169,7 @@ public sealed class ControllerSlot : IDisposable
         _outputDirty = true;
         var snap = GetStateSnapshot();
         SyncBluetoothAudioStreamer(snap.HeadphonesConnected);
-        if (syncWindowsEndpoints && _audio.GetCachedSnapshot().VirtualCableFound)
+        if (syncWindowsEndpoints && IsAudioFeatureAllowed)
         {
             var cfg = Config;
             int hpVol = cfg.HeadphoneVolume;
@@ -174,7 +185,7 @@ public sealed class ControllerSlot : IDisposable
 
     public void PlayAuxTestSound()
     {
-        if (!_audio.GetCachedSnapshot().VirtualCableFound)
+        if (!IsAudioFeatureAllowed)
             return;
 
         if (IsBluetoothDs4)
@@ -196,7 +207,7 @@ public sealed class ControllerSlot : IDisposable
 
     public void SetMicMuted(bool muted, bool fromHardwareButton = false)
     {
-        if (!_audio.GetCachedSnapshot().VirtualCableFound)
+        if (!IsAudioFeatureAllowed)
             return;
 
         Config.MicMuted = muted;
@@ -239,10 +250,13 @@ public sealed class ControllerSlot : IDisposable
         byte r, g, b;
         if (cfg.LightbarBatteryMode)
         {
-            if (isCharging) (r, g, b) = (56, 189, 248);
-            else if (batteryPct >= 60) (r, g, b) = (34, 197, 94);
-            else if (batteryPct >= 25) (r, g, b) = (245, 158, 11);
-            else (r, g, b) = (239, 68, 68);
+            // 20% increment battery color tiers (5 levels + charging)
+            if (isCharging)           (r, g, b) = (56, 189, 248);  // Şarj: Açık Mavi
+            else if (batteryPct > 80) (r, g, b) = (34, 197, 94);   // %81–100: Yeşil
+            else if (batteryPct > 60) (r, g, b) = (132, 204, 22);  // %61–80: Açık Yeşil
+            else if (batteryPct > 40) (r, g, b) = (234, 179, 8);   // %41–60: Sarı
+            else if (batteryPct > 20) (r, g, b) = (249, 115, 22);  // %21–40: Turuncu
+            else                      (r, g, b) = (239, 68, 68);   // %0–20: Kırmızı
         }
         else
         {
@@ -363,7 +377,7 @@ public sealed class ControllerSlot : IDisposable
                     ep = _audio.RefreshEndpoints();
                     if (ep.PlaybackFound || ep.CaptureFound) break;
                 }
-                if (isUsb && ep.VirtualCableFound && (ep.PlaybackFound || ep.CaptureFound))
+                if (isUsb && SupportsNativeUsbAudio && (ep.PlaybackFound || ep.CaptureFound))
                 {
                     if (_globalSettings.AutoSwitchAudioOnConnect)
                         _audio.SetBothControllerEndpointsAsDefault();
@@ -426,7 +440,7 @@ public sealed class ControllerSlot : IDisposable
                     _vigem.SubmitState(in localState);
                     _touchpad.Update(in localState, cfg.TouchpadMouseEnabled, cfg.TouchpadTapToClick, cfg.TouchpadSensitivity);
 
-                    if (_hid.IsDualSense && localState.Mute && !prevMuteBtn && _audio.GetCachedSnapshot().VirtualCableFound)
+                    if (_hid.IsDualSense && localState.Mute && !prevMuteBtn && IsAudioFeatureAllowed)
                     {
                         SetMicMuted(!cfg.MicMuted, fromHardwareButton: true);
                     }
@@ -444,8 +458,8 @@ public sealed class ControllerSlot : IDisposable
                         _outputDirty = true;
                         SyncBluetoothAudioStreamer(localState.HeadphonesConnected);
 
-                        bool audioDriverReady = _audio.GetCachedSnapshot().VirtualCableFound;
-                        if (audioDriverReady && hpJustPlugged && _globalSettings.AutoSwitchAudioOnJackInsert && _hid.ConnectionType == Ds4ConnectionType.Usb)
+                        bool audioReady = IsAudioFeatureAllowed;
+                        if (audioReady && hpJustPlugged && _globalSettings.AutoSwitchAudioOnJackInsert && SupportsNativeUsbAudio)
                         {
                             bool switchMicToo = localState.MicConnected || _hid.IsDualSense;
                             _ = Task.Run(() =>
@@ -454,7 +468,7 @@ public sealed class ControllerSlot : IDisposable
                                 if (switchMicToo) _audio.SetControllerCaptureAsDefault();
                             });
                         }
-                        else if (audioDriverReady && hpJustUnplugged && _globalSettings.AutoSwitchAudioOnJackInsert && _globalSettings.AutoRestoreAudioOnDisconnect)
+                        else if (audioReady && hpJustUnplugged && _globalSettings.AutoSwitchAudioOnJackInsert && _globalSettings.AutoRestoreAudioOnDisconnect)
                         {
                             _ = Task.Run(() => _audio.RestorePreviousDefaults());
                         }

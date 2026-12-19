@@ -2,15 +2,15 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="DS Hub"
-        Width="900" Height="650"
-        MinWidth="820" MinHeight="600"
+        Width="920" Height="700"
+        ResizeMode="CanMinimize"
         WindowStartupLocation="CenterScreen"
         Background="{StaticResource BgCanvas}"
         Foreground="{StaticResource TextPrimary}"
         FontFamily="Segoe UI Variable, Segoe UI"
         Closing="Window_Closing">
 
-    <Grid Margin="20,16,20,18">
+    <Grid Margin="18,12,18,14">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
@@ -19,7 +19,7 @@
         </Grid.RowDefinitions>
 
         <!-- TOP HEADER BAR -->
-        <Border Grid.Row="0" Style="{StaticResource CardBorder}" Padding="18,14" Margin="0,0,0,10">
+        <Border Grid.Row="0" Style="{StaticResource CardBorder}" Padding="16,11" Margin="0,0,0,8">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
@@ -28,12 +28,12 @@
 
                 <!-- Brand + Connection Status -->
                 <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Border Width="40" Height="40" CornerRadius="10" Background="{StaticResource AccentSoftBrush}" BorderBrush="{StaticResource AccentBrush}" BorderThickness="1" Margin="0,0,13,0">
-                        <TextBlock Text="🎮" FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <Border Width="38" Height="38" CornerRadius="10" Background="{StaticResource AccentSoftBrush}" BorderBrush="{StaticResource AccentBrush}" BorderThickness="1" Margin="0,0,12,0">
+                        <TextBlock Text="🎮" FontSize="19" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
                     <StackPanel VerticalAlignment="Center">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock Text="DS Hub" FontSize="18" FontWeight="Bold" Foreground="{StaticResource TextPrimary}"/>
+                            <TextBlock Text="DS Hub" FontSize="17.5" FontWeight="Bold" Foreground="{StaticResource TextPrimary}"/>
                             <Border x:Name="ConnBadge" Background="#2064748B" CornerRadius="10" Padding="10,3" Margin="10,0,0,0" VerticalAlignment="Center">
                                 <StackPanel Orientation="Horizontal">
                                     <Ellipse x:Name="ConnDot" Width="7" Height="7" Fill="{StaticResource TextMuted}" Margin="0,0,6,0" VerticalAlignment="Center"/>
@@ -47,65 +47,55 @@
 
                 <!-- Battery + Start/Stop -->
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Border x:Name="BatteryPill" Height="36" Background="{StaticResource BgSurface}" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="1" CornerRadius="8" Padding="12,0" Margin="0,0,10,0" Visibility="Collapsed">
+                    <Border x:Name="BatteryPill" Height="34" Background="{StaticResource BgSurface}" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="1" CornerRadius="8" Padding="12,0" Margin="0,0,10,0" Visibility="Collapsed">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <TextBlock x:Name="BatteryIcon" Text="🔋" FontSize="13" Margin="0,0,6,0" VerticalAlignment="Center"/>
                             <TextBlock x:Name="BatteryText" Text="--%" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Border>
 
-                    <Button x:Name="StartStopBtn" Content="Durdur" Style="{StaticResource PrimaryButton}" MinWidth="104" Click="StartStopBtn_Click"/>
+                    <Button x:Name="StartStopBtn" Content="Durdur" Style="{StaticResource PrimaryButton}" Height="34" MinWidth="100" Click="StartStopBtn_Click"/>
                 </StackPanel>
             </Grid>
         </Border>
 
-        <!-- MULTI-CONTROLLER SLOT BAR (UP TO 4 SIMULTANEOUS CONTROLLERS) -->
-        <Grid Grid.Row="1" Margin="0,0,0,12">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="8"/>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="8"/>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="8"/>
-                <ColumnDefinition Width="*"/>
-            </Grid.ColumnDefinitions>
-
-            <RadioButton x:Name="SlotRadio0" Grid.Column="0" GroupName="ControllerSlots" Tag="0" Style="{StaticResource SlotCardRadio}" IsChecked="True" Checked="SlotRadio_Checked">
+        <!-- DYNAMIC MULTI-CONTROLLER SLOT BAR (SHOWS ONLY CONNECTED CONTROLLERS) -->
+        <Grid x:Name="SlotBarGrid" Grid.Row="1" Margin="0,0,0,8" Visibility="Collapsed">
+            <RadioButton x:Name="SlotRadio0" GroupName="ControllerSlots" Tag="0" Style="{StaticResource SlotCardRadio}" Height="34" IsChecked="True" Checked="SlotRadio_Checked" Visibility="Collapsed">
                 <Grid>
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <Ellipse x:Name="SlotDot0" Width="8" Height="8" Fill="{StaticResource TextMuted}" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                        <TextBlock Text="Kol 1" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="SlotTitle0" Text="Kol 1" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
                     </StackPanel>
                     <TextBlock x:Name="SlotMeta0" Text="Boş" FontSize="11.5" Foreground="{StaticResource TextMuted}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                 </Grid>
             </RadioButton>
 
-            <RadioButton x:Name="SlotRadio1" Grid.Column="2" GroupName="ControllerSlots" Tag="1" Style="{StaticResource SlotCardRadio}" Checked="SlotRadio_Checked">
+            <RadioButton x:Name="SlotRadio1" GroupName="ControllerSlots" Tag="1" Style="{StaticResource SlotCardRadio}" Height="34" Checked="SlotRadio_Checked" Visibility="Collapsed">
                 <Grid>
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <Ellipse x:Name="SlotDot1" Width="8" Height="8" Fill="{StaticResource TextMuted}" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                        <TextBlock Text="Kol 2" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="SlotTitle1" Text="Kol 2" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
                     </StackPanel>
                     <TextBlock x:Name="SlotMeta1" Text="Boş" FontSize="11.5" Foreground="{StaticResource TextMuted}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                 </Grid>
             </RadioButton>
 
-            <RadioButton x:Name="SlotRadio2" Grid.Column="4" GroupName="ControllerSlots" Tag="2" Style="{StaticResource SlotCardRadio}" Checked="SlotRadio_Checked">
+            <RadioButton x:Name="SlotRadio2" GroupName="ControllerSlots" Tag="2" Style="{StaticResource SlotCardRadio}" Height="34" Checked="SlotRadio_Checked" Visibility="Collapsed">
                 <Grid>
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <Ellipse x:Name="SlotDot2" Width="8" Height="8" Fill="{StaticResource TextMuted}" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                        <TextBlock Text="Kol 3" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="SlotTitle2" Text="Kol 3" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
                     </StackPanel>
                     <TextBlock x:Name="SlotMeta2" Text="Boş" FontSize="11.5" Foreground="{StaticResource TextMuted}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                 </Grid>
             </RadioButton>
 
-            <RadioButton x:Name="SlotRadio3" Grid.Column="6" GroupName="ControllerSlots" Tag="3" Style="{StaticResource SlotCardRadio}" Checked="SlotRadio_Checked">
+            <RadioButton x:Name="SlotRadio3" GroupName="ControllerSlots" Tag="3" Style="{StaticResource SlotCardRadio}" Height="34" Checked="SlotRadio_Checked" Visibility="Collapsed">
                 <Grid>
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <Ellipse x:Name="SlotDot3" Width="8" Height="8" Fill="{StaticResource TextMuted}" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                        <TextBlock Text="Kol 4" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="SlotTitle3" Text="Kol 4" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
                     </StackPanel>
                     <TextBlock x:Name="SlotMeta3" Text="Boş" FontSize="11.5" Foreground="{StaticResource TextMuted}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                 </Grid>
@@ -113,47 +103,47 @@
         </Grid>
 
         <!-- NAVIGATION PILL TABS -->
-        <Grid Grid.Row="2" Margin="0,0,0,14">
+        <Grid Grid.Row="2" Margin="0,0,0,10">
             <Border Background="{StaticResource BgCard}" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="1" CornerRadius="12" Padding="4" HorizontalAlignment="Left">
                 <StackPanel Orientation="Horizontal">
-                    <RadioButton x:Name="TabControlRadio" Content="Kontrol" Style="{StaticResource NavTabRadio}" IsChecked="True" Checked="NavTab_Checked"/>
-                    <RadioButton x:Name="TabAudioRadio" Content="Ses &amp; Mikrofon" Style="{StaticResource NavTabRadio}" Margin="4,0,0,0" Checked="NavTab_Checked"/>
-                    <RadioButton x:Name="TabDualSenseRadio" Content="DualSense (PS5)" Style="{StaticResource NavTabRadio}" Margin="4,0,0,0" Checked="NavTab_Checked"/>
-                    <RadioButton x:Name="TabTestRadio" Content="Analog &amp; Test" Style="{StaticResource NavTabRadio}" Margin="4,0,0,0" Checked="NavTab_Checked"/>
-                    <RadioButton x:Name="TabSettingsRadio" Content="Ayarlar" Style="{StaticResource NavTabRadio}" Margin="4,0,0,0" Checked="NavTab_Checked"/>
+                    <RadioButton x:Name="TabControlRadio" Content="Kontrol" Style="{StaticResource NavTabRadio}" Height="32" IsChecked="True" Checked="NavTab_Checked"/>
+                    <RadioButton x:Name="TabAudioRadio" Content="Ses &amp; Mikrofon" Style="{StaticResource NavTabRadio}" Height="32" Margin="4,0,0,0" Checked="NavTab_Checked"/>
+                    <RadioButton x:Name="TabDualSenseRadio" Content="DualSense (PS5)" Style="{StaticResource NavTabRadio}" Height="32" Margin="4,0,0,0" Checked="NavTab_Checked" Visibility="Collapsed"/>
+                    <RadioButton x:Name="TabTestRadio" Content="Analog &amp; Test" Style="{StaticResource NavTabRadio}" Height="32" Margin="4,0,0,0" Checked="NavTab_Checked"/>
+                    <RadioButton x:Name="TabSettingsRadio" Content="Ayarlar" Style="{StaticResource NavTabRadio}" Height="32" Margin="4,0,0,0" Checked="NavTab_Checked"/>
                 </StackPanel>
             </Border>
         </Grid>
 
         <!-- PAGE 1: KONTROL -->
-        <ScrollViewer x:Name="PageControl" Grid.Row="3" VerticalScrollBarVisibility="Auto">
+        <Grid x:Name="PageControl" Grid.Row="3">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="14"/>
+                    <ColumnDefinition Width="12"/>
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="14"/>
+                    <RowDefinition Height="10"/>
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
                 <!-- CARD 1: VIRTUAL OUTPUT MODE -->
-                <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource CardBorder}">
+                <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource CardBorder}" Padding="15,13">
                     <StackPanel>
-                        <TextBlock Text="Sanal Denetleyici Modu" FontSize="14.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" Margin="0,0,0,12"/>
+                        <TextBlock Text="Sanal Denetleyici Modu" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" Margin="0,0,0,10"/>
 
-                        <RadioButton x:Name="ModeXboxRadio" GroupName="OutputMode" Style="{StaticResource ModeCardRadio}" Margin="0,0,0,10" Checked="OutputMode_Changed">
+                        <RadioButton x:Name="ModeXboxRadio" GroupName="OutputMode" Style="{StaticResource ModeCardRadio}" Margin="0,0,0,8" Checked="OutputMode_Changed">
                             <StackPanel>
-                                <TextBlock Text="Xbox 360 (XInput)" FontSize="13.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}"/>
+                                <TextBlock Text="Xbox 360 (XInput)" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}"/>
                                 <TextBlock Text="Tüm PC oyunlarıyla tam uyumlu" FontSize="11.5" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,0"/>
                             </StackPanel>
                         </RadioButton>
 
                         <RadioButton x:Name="ModeDs4Radio" GroupName="OutputMode" Style="{StaticResource ModeCardRadio}" Checked="OutputMode_Changed">
                             <StackPanel>
-                                <TextBlock Text="DualShock 4 (DS4)" FontSize="13.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}"/>
+                                <TextBlock Text="DualShock 4 (DS4)" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}"/>
                                 <TextBlock Text="PlayStation tuş ikonları ve yerel destek" FontSize="11.5" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,0"/>
                             </StackPanel>
                         </RadioButton>
@@ -161,10 +151,10 @@
                 </Border>
 
                 <!-- CARD 2: LIGHTBAR -->
-                <Border Grid.Row="0" Grid.Column="2" Style="{StaticResource CardBorder}">
+                <Border Grid.Row="0" Grid.Column="2" Style="{StaticResource CardBorder}" Padding="15,13">
                     <StackPanel>
-                        <Grid Margin="0,0,0,12">
-                            <TextBlock Text="Işık Çubuğu" FontSize="14.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
+                        <Grid Margin="0,0,0,10">
+                            <TextBlock Text="Işık Çubuğu" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                                 <TextBlock x:Name="LightbarHexText" Text="#4F8CFF" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                                 <Border x:Name="LightbarPreview" Width="46" Height="16" CornerRadius="8" Background="#4F8CFF" BorderBrush="#50FFFFFF" BorderThickness="1"/>
@@ -173,7 +163,7 @@
 
                         <!-- Interactive HSV Color Palette -->
                         <StackPanel x:Name="ColorPalettePanel">
-                            <Border CornerRadius="8" Height="104" ClipToBounds="True" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="1" Cursor="Cross">
+                            <Border CornerRadius="8" Height="92" ClipToBounds="True" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="1" Cursor="Cross">
                                 <Grid x:Name="ColorSvArea" Background="Transparent"
                                       MouseLeftButtonDown="ColorSvArea_MouseDown"
                                       MouseMove="ColorSvArea_MouseMove"
@@ -258,9 +248,9 @@
                             <TextBlock x:Name="TextBrightness" Grid.Column="2" Text="%85" Foreground="{StaticResource TextSecondary}" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="12"/>
                         </Grid>
 
-                        <Border Background="{StaticResource BgSurface}" CornerRadius="8" Padding="12,9" Margin="0,8,0,0">
+                        <Border Background="{StaticResource BgSurface}" CornerRadius="8" Padding="11,7" Margin="0,6,0,0">
                             <Grid>
-                                <TextBlock Text="Pil durumuna göre otomatik renk" FontSize="12.5" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
+                                <TextBlock Text="Pil durumuna göre otomatik renk (%20 dilimler)" FontSize="12" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
                                 <CheckBox x:Name="BatteryColorToggle" Style="{StaticResource FluentToggle}" HorizontalAlignment="Right" Checked="BatteryColorToggle_Changed" Unchecked="BatteryColorToggle_Changed"/>
                             </Grid>
                         </Border>
@@ -268,18 +258,18 @@
                 </Border>
 
                 <!-- CARD 3: PROFILES (BUILT-IN + CUSTOM) -->
-                <Border Grid.Row="2" Grid.Column="0" Style="{StaticResource CardBorder}">
+                <Border Grid.Row="2" Grid.Column="0" Style="{StaticResource CardBorder}" Padding="15,13">
                     <StackPanel>
-                        <Grid Margin="0,0,0,10">
-                            <TextBlock Text="Profiller" FontSize="14.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
+                        <Grid Margin="0,0,0,8">
+                            <TextBlock Text="Profiller" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
                             <Border Background="{StaticResource AccentSoftBrush}" CornerRadius="6" Padding="9,3" HorizontalAlignment="Right" VerticalAlignment="Center">
                                 <TextBlock x:Name="ActiveProfileText" Text="Varsayılan" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}"/>
                             </Border>
                         </Grid>
 
-                        <WrapPanel x:Name="ProfilesWrapPanel" Margin="0,0,0,6"/>
+                        <WrapPanel x:Name="ProfilesWrapPanel" Margin="0,0,0,4"/>
 
-                        <TextBlock x:Name="ProfileSummaryText" Text="Dengeli genel kullanım • Ölü Bölge %8 • Titreşim %100" FontSize="11.5" Foreground="{StaticResource TextMuted}" Margin="0,0,0,10" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock x:Name="ProfileSummaryText" Text="Dengeli genel kullanım • Ölü Bölge %8 • Titreşim %100" FontSize="11.5" Foreground="{StaticResource TextMuted}" Margin="0,0,0,8" TextTrimming="CharacterEllipsis"/>
 
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -289,26 +279,26 @@
                                 <ColumnDefinition Width="6"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <TextBox x:Name="ProfileNameBox" Grid.Column="0" Style="{StaticResource ModernTextBox}" ToolTip="Yeni profil adı yazın"/>
-                            <Button Grid.Column="2" Content="Kaydet" Style="{StaticResource CompactPrimaryButton}" Height="34" MinWidth="74" Click="SaveProfileBtn_Click"/>
-                            <Button x:Name="DeleteProfileBtn" Grid.Column="4" Content="Sil" Style="{StaticResource CompactButton}" Height="34" MinWidth="54" IsEnabled="False" Click="DeleteProfileBtn_Click"/>
+                            <TextBox x:Name="ProfileNameBox" Grid.Column="0" Style="{StaticResource ModernTextBox}" Tag="Yeni profil adı..." ToolTip="Yeni profil adı yazın"/>
+                            <Button Grid.Column="2" Content="Kaydet" Style="{StaticResource CompactPrimaryButton}" Height="32" MinWidth="72" Click="SaveProfileBtn_Click"/>
+                            <Button x:Name="DeleteProfileBtn" Grid.Column="4" Content="Sil" Style="{StaticResource CompactButton}" Height="32" MinWidth="52" IsEnabled="False" Click="DeleteProfileBtn_Click"/>
                         </Grid>
                     </StackPanel>
                 </Border>
 
                 <!-- CARD 4: TOUCHPAD -->
-                <Border Grid.Row="2" Grid.Column="2" Style="{StaticResource CardBorder}">
+                <Border Grid.Row="2" Grid.Column="2" Style="{StaticResource CardBorder}" Padding="15,13">
                     <StackPanel>
-                        <TextBlock Text="Dokunmatik Yüzey" FontSize="14.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" Margin="0,0,0,12"/>
+                        <TextBlock Text="Dokunmatik Yüzey" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" Margin="0,0,0,10"/>
 
-                        <Border Background="{StaticResource BgSurface}" CornerRadius="8" Padding="12,9" Margin="0,0,0,8">
+                        <Border Background="{StaticResource BgSurface}" CornerRadius="8" Padding="11,7" Margin="0,0,0,7">
                             <Grid>
                                 <TextBlock Text="Fare olarak kullan" FontSize="12.5" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
                                 <CheckBox x:Name="TouchpadMouseToggle" Style="{StaticResource FluentToggle}" HorizontalAlignment="Right" Checked="TouchpadToggle_Changed" Unchecked="TouchpadToggle_Changed"/>
                             </Grid>
                         </Border>
 
-                        <Border Background="{StaticResource BgSurface}" CornerRadius="8" Padding="12,9" Margin="0,0,0,12">
+                        <Border Background="{StaticResource BgSurface}" CornerRadius="8" Padding="11,7" Margin="0,0,0,10">
                             <Grid>
                                 <TextBlock Text="Dokunarak tık (Tek: Sol, Çift: Sağ)" FontSize="12.5" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
                                 <CheckBox x:Name="TouchpadTapToggle" Style="{StaticResource FluentToggle}" HorizontalAlignment="Right" Checked="TouchpadToggle_Changed" Unchecked="TouchpadToggle_Changed"/>
@@ -328,33 +318,33 @@
                     </StackPanel>
                 </Border>
             </Grid>
-        </ScrollViewer>
+        </Grid>
 
         <!-- PAGE 2: SES & MIKROFON -->
-        <ScrollViewer x:Name="PageAudio" Grid.Row="3" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+        <Grid x:Name="PageAudio" Grid.Row="3" Visibility="Collapsed">
             <StackPanel>
-                <!-- Audio Driver Required Gate (shown when VB-CABLE virtual audio driver is not installed) -->
-                <Border x:Name="AudioDriverLockCard" Style="{StaticResource CardBorder}" Margin="0,0,0,14" Visibility="Collapsed">
-                    <StackPanel MaxWidth="540" HorizontalAlignment="Center" Margin="12,18">
+                <!-- Audio Driver / Hardware Requirement Gate Card -->
+                <Border x:Name="AudioDriverLockCard" Style="{StaticResource CardBorder}" Margin="0,0,0,10" Visibility="Collapsed">
+                    <StackPanel MaxWidth="560" HorizontalAlignment="Center" Margin="12,18">
                         <Border Background="#22F59E0B" BorderBrush="{StaticResource WarningBrush}" BorderThickness="1" CornerRadius="8" Padding="10,4" HorizontalAlignment="Center" Margin="0,0,0,12">
-                            <TextBlock Text="Ses Sürücüsü Gerekli" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource WarningBrush}"/>
+                            <TextBlock x:Name="AudioDriverLockBadgeText" Text="Ses Sürücüsü Gerekli" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource WarningBrush}"/>
                         </Border>
-                        <TextBlock Text="Ses &amp; Mikrofon Özellikleri Kilitli" FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" TextAlignment="Center" Margin="0,0,0,8"/>
-                        <TextBlock Text="Ses menüsünü, 3.5mm AUX çıkışını ve mikrofon özelliklerini kullanabilmek için uygulama içindeki dahili VB-CABLE sanal ses sürücüsünü kurmanız gerekir." FontSize="12.5" Foreground="{StaticResource TextSecondary}" TextAlignment="Center" TextWrapping="Wrap" Margin="0,0,0,16"/>
-                        <Border Background="{StaticResource BgSurface}" CornerRadius="8" Padding="14,10" Margin="0,0,0,16">
+                        <TextBlock x:Name="AudioDriverLockTitleText" Text="Ses &amp; Mikrofon Özellikleri Kilitli" FontSize="17.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" TextAlignment="Center" Margin="0,0,0,8"/>
+                        <TextBlock x:Name="AudioDriverLockDescText" Text="Ses menüsünü, 3.5mm AUX çıkışını ve mikrofon özelliklerini kullanabilmek için uygulama içindeki dahili VB-CABLE sanal ses sürücüsünü kurmanız gerekir." FontSize="12.5" Foreground="{StaticResource TextSecondary}" TextAlignment="Center" TextWrapping="Wrap" Margin="0,0,0,14"/>
+                        <Border Background="{StaticResource BgSurface}" CornerRadius="8" Padding="14,9" Margin="0,0,0,14">
                             <TextBlock x:Name="AudioLockStatusText" Text="Dahili sürücü paketi hazır — tek tıkla çevrimdışı kurulur." FontSize="12" Foreground="{StaticResource TextSecondary}" TextAlignment="Center" TextWrapping="Wrap"/>
                         </Border>
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                        <StackPanel x:Name="AudioLockButtonsPanel" Orientation="Horizontal" HorizontalAlignment="Center">
                             <Button x:Name="AudioLockInstallBtn" Content="Ses Sürücüsünü Kur" Style="{StaticResource PrimaryButton}" MinWidth="172" Click="InstallVbCableBtn_Click"/>
                             <Button x:Name="AudioLockRefreshBtn" Content="Durumu Kontrol Et" Style="{StaticResource SecondaryButton}" Margin="10,0,0,0" MinWidth="148" Click="RefreshAudioBtn_Click"/>
                         </StackPanel>
                     </StackPanel>
                 </Border>
 
-                <!-- Audio Features Content (hidden & disabled until virtual audio driver is installed) -->
+                <!-- Audio Features Content (hidden & disabled until driver/hardware supports audio) -->
                 <StackPanel x:Name="AudioControlsPanel">
                 <!-- Audio Live Status Banner -->
-                <Border x:Name="AudioBanner" Background="#184F8CFF" BorderBrush="#384F8CFF" BorderThickness="1" CornerRadius="10" Padding="14,10" Margin="0,0,0,14">
+                <Border x:Name="AudioBanner" Background="#184F8CFF" BorderBrush="#384F8CFF" BorderThickness="1" CornerRadius="10" Padding="13,8" Margin="0,0,0,10">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
@@ -362,26 +352,26 @@
                         </Grid.ColumnDefinitions>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <Ellipse x:Name="AudioBannerDot" Width="8" Height="8" Fill="{StaticResource AccentBrush}" Margin="0,0,10,0" VerticalAlignment="Center"/>
-                            <TextBlock x:Name="AudioBannerText" Text="AUX ve mikrofon için denetleyiciyi bağlayın." FontSize="12.5" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="AudioBannerText" Text="AUX ve mikrofon için denetleyiciyi bağlayın." FontSize="12" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" VerticalAlignment="Center"/>
                         </StackPanel>
                         <Button x:Name="EnableAudioEndpointsBtn" Grid.Column="1" Content="Etkinleştir" Style="{StaticResource CompactPrimaryButton}" Margin="12,0,0,0" Visibility="Collapsed" Click="EnableAudioEndpointsBtn_Click"/>
                     </Grid>
                 </Border>
 
                 <!-- Main 2-Column Audio Cards -->
-                <Grid Margin="0,0,0,14">
+                <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="14"/>
+                        <ColumnDefinition Width="12"/>
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
 
                     <!-- LEFT CARD: 3.5MM AUX & SPEAKER OUTPUT -->
-                    <Border Grid.Column="0" Style="{StaticResource CardBorder}">
+                    <Border Grid.Column="0" Style="{StaticResource CardBorder}" Padding="15,12">
                         <StackPanel>
-                            <Grid Margin="0,0,0,12">
+                            <Grid Margin="0,0,0,10">
                                 <StackPanel>
-                                    <TextBlock Text="Ses Çıkışı (AUX)" FontSize="14.5" FontWeight="SemiBold"/>
+                                    <TextBlock Text="Ses Çıkışı (AUX)" FontSize="14" FontWeight="SemiBold"/>
                                     <TextBlock x:Name="AuxEndpointNameText" Text="Bekleniyor..." FontSize="11.5" Foreground="{StaticResource TextMuted}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
                                 </StackPanel>
                                 <Border x:Name="AuxJackBadge" Background="#2064748B" CornerRadius="8" Padding="9,3" HorizontalAlignment="Right" VerticalAlignment="Top">
@@ -390,44 +380,44 @@
                             </Grid>
 
                             <!-- Quick Playback Actions -->
-                            <Grid Margin="0,0,0,14">
+                            <Grid Margin="0,0,0,10">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="10"/>
+                                    <ColumnDefinition Width="8"/>
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
-                                <Button x:Name="SetAuxDefaultBtn" Grid.Column="0" Content="Varsayılan Çıkış Yap" Style="{StaticResource PrimaryButton}" Click="SetAuxDefaultBtn_Click"/>
-                                <Button x:Name="TestAuxBtn" Grid.Column="2" Content="Ses Testi" Style="{StaticResource SecondaryButton}" MinWidth="96" Click="TestAuxBtn_Click"/>
+                                <Button x:Name="SetAuxDefaultBtn" Grid.Column="0" Content="Varsayılan Çıkış Yap" Style="{StaticResource PrimaryButton}" Height="33" Click="SetAuxDefaultBtn_Click"/>
+                                <Button x:Name="TestAuxBtn" Grid.Column="2" Content="Ses Testi" Style="{StaticResource SecondaryButton}" Height="33" MinWidth="92" Click="TestAuxBtn_Click"/>
                             </Grid>
 
                             <!-- Headphone (AUX) Volume -->
-                            <Grid Margin="0,0,0,4">
-                                <TextBlock Text="AUX Kulaklık Sesi" FontSize="12.5" Foreground="{StaticResource TextSecondary}"/>
+                            <Grid Margin="0,0,0,2">
+                                <TextBlock Text="AUX Kulaklık Sesi" FontSize="12" Foreground="{StaticResource TextSecondary}"/>
                                 <TextBlock x:Name="AuxVolText" Text="%85" FontSize="12" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Right"/>
                             </Grid>
-                            <Slider x:Name="AuxVolSlider" Minimum="0" Maximum="100" Style="{StaticResource FluentSlider}" Margin="0,0,0,10" ValueChanged="AudioVolumeSlider_Changed"/>
+                            <Slider x:Name="AuxVolSlider" Minimum="0" Maximum="100" Style="{StaticResource FluentSlider}" Margin="0,0,0,8" ValueChanged="AudioVolumeSlider_Changed"/>
 
                             <!-- Internal Controller Speaker Volume -->
-                            <Grid Margin="0,0,0,4">
-                                <TextBlock Text="Dahili Hoparlör" FontSize="12.5" Foreground="{StaticResource TextSecondary}"/>
+                            <Grid Margin="0,0,0,2">
+                                <TextBlock Text="Dahili Hoparlör" FontSize="12" Foreground="{StaticResource TextSecondary}"/>
                                 <TextBlock x:Name="SpeakerVolText" Text="%60" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextSecondary}" HorizontalAlignment="Right"/>
                             </Grid>
-                            <Slider x:Name="SpeakerVolSlider" Minimum="0" Maximum="100" Style="{StaticResource FluentSlider}" Margin="0,0,0,12" ValueChanged="AudioVolumeSlider_Changed"/>
+                            <Slider x:Name="SpeakerVolSlider" Minimum="0" Maximum="100" Style="{StaticResource FluentSlider}" Margin="0,0,0,8" ValueChanged="AudioVolumeSlider_Changed"/>
 
                             <!-- Output Path Selector -->
-                            <TextBlock Text="Çıkış Yönlendirme" FontSize="12" Foreground="{StaticResource TextSecondary}" Margin="0,0,0,6"/>
-                            <WrapPanel Margin="0,0,0,8">
+                            <TextBlock Text="Çıkış Yönlendirme" FontSize="12" Foreground="{StaticResource TextSecondary}" Margin="0,0,0,5"/>
+                            <WrapPanel Margin="0,0,0,4">
                                 <RadioButton x:Name="OutPathAuto" GroupName="AudioOutPath" Tag="Auto" Content="Otomatik" Style="{StaticResource PillOptionRadio}" Checked="AudioRouting_Changed"/>
                                 <RadioButton x:Name="OutPathHeadphones" GroupName="AudioOutPath" Tag="Headphones" Content="3.5mm AUX" Style="{StaticResource PillOptionRadio}" Checked="AudioRouting_Changed"/>
                                 <RadioButton x:Name="OutPathSpeaker" GroupName="AudioOutPath" Tag="InternalSpeaker" Content="Hoparlör" Style="{StaticResource PillOptionRadio}" Checked="AudioRouting_Changed"/>
                             </WrapPanel>
 
                             <!-- DS4 Bluetooth Wireless Audio Toggle -->
-                            <Border Background="{StaticResource BgSurface}" CornerRadius="8" Padding="12,9" Margin="0,0,0,8">
+                            <Border x:Name="BtAudioToggleBar" Background="{StaticResource BgSurface}" CornerRadius="8" Padding="11,8" Margin="0,0,0,7">
                                 <Grid>
                                     <StackPanel Margin="0,0,12,0">
                                         <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="Bluetooth Kablosuz Ses" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                            <TextBlock Text="Bluetooth Kablosuz Ses" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
                                             <Border x:Name="BtAudioStatePill" Background="#2064748B" CornerRadius="6" Padding="7,2" Margin="8,0,0,0" VerticalAlignment="Center">
                                                 <TextBlock x:Name="BtAudioStateText" Text="Hazır" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource TextSecondary}"/>
                                             </Border>
@@ -439,7 +429,7 @@
                             </Border>
 
                             <!-- Windows Virtual Output Device (VB-CABLE) -->
-                            <Border x:Name="VirtualCableBar" Background="{StaticResource BgSurface}" CornerRadius="8" Padding="12,9">
+                            <Border x:Name="VirtualCableBar" Background="{StaticResource BgSurface}" CornerRadius="8" Padding="11,8">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
@@ -456,11 +446,11 @@
                     </Border>
 
                     <!-- RIGHT CARD: CONTROLLER MICROPHONE -->
-                    <Border Grid.Column="2" Style="{StaticResource CardBorder}">
+                    <Border Grid.Column="2" Style="{StaticResource CardBorder}" Padding="15,12">
                         <StackPanel>
-                            <Grid Margin="0,0,0,12">
+                            <Grid Margin="0,0,0,10">
                                 <StackPanel>
-                                    <TextBlock Text="Mikrofon" FontSize="14.5" FontWeight="SemiBold"/>
+                                    <TextBlock Text="Mikrofon" FontSize="14" FontWeight="SemiBold"/>
                                     <TextBlock x:Name="MicEndpointNameText" Text="Bekleniyor..." FontSize="11.5" Foreground="{StaticResource TextMuted}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
                                 </StackPanel>
                                 <Border x:Name="MicStatusBadge" Background="#2064748B" CornerRadius="8" Padding="9,3" HorizontalAlignment="Right" VerticalAlignment="Top">
@@ -469,20 +459,20 @@
                             </Grid>
 
                             <!-- Quick Mic Actions -->
-                            <Grid Margin="0,0,0,14">
+                            <Grid Margin="0,0,0,10">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="10"/>
+                                    <ColumnDefinition Width="8"/>
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
-                                <Button x:Name="SetMicDefaultBtn" Grid.Column="0" Content="Varsayılan Mikrofon Yap" Style="{StaticResource PrimaryButton}" Click="SetMicDefaultBtn_Click"/>
-                                <Button x:Name="ToggleMicMuteBtn" Grid.Column="2" Content="Sustur" Style="{StaticResource SecondaryButton}" MinWidth="96" Click="ToggleMicMuteBtn_Click"/>
+                                <Button x:Name="SetMicDefaultBtn" Grid.Column="0" Content="Varsayılan Mikrofon Yap" Style="{StaticResource PrimaryButton}" Height="33" Click="SetMicDefaultBtn_Click"/>
+                                <Button x:Name="ToggleMicMuteBtn" Grid.Column="2" Content="Sustur" Style="{StaticResource SecondaryButton}" Height="33" MinWidth="92" Click="ToggleMicMuteBtn_Click"/>
                             </Grid>
 
                             <!-- Live Mic VU Level Meter + Sidetone -->
-                            <Border Background="{StaticResource BgSurface}" CornerRadius="8" Padding="12,10" Margin="0,0,0,12">
+                            <Border Background="{StaticResource BgSurface}" CornerRadius="8" Padding="11,8" Margin="0,0,0,10">
                                 <StackPanel>
-                                    <Grid Margin="0,0,0,8">
+                                    <Grid Margin="0,0,0,6">
                                         <TextBlock Text="Mikrofon Seviyesi" FontSize="12" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center"/>
                                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                                             <TextBlock Text="Kendini Dinle" FontSize="11.5" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,8,0"/>
@@ -496,34 +486,36 @@
                             </Border>
 
                             <!-- Mic Gain / Volume -->
-                            <Grid Margin="0,0,0,4">
-                                <TextBlock Text="Mikrofon Kazancı" FontSize="12.5" Foreground="{StaticResource TextSecondary}"/>
+                            <Grid Margin="0,0,0,2">
+                                <TextBlock Text="Mikrofon Kazancı" FontSize="12" Foreground="{StaticResource TextSecondary}"/>
                                 <TextBlock x:Name="MicVolText" Text="%85" FontSize="12" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Right"/>
                             </Grid>
-                            <Slider x:Name="MicVolSlider" Minimum="0" Maximum="100" Style="{StaticResource FluentSlider}" Margin="0,0,0,12" ValueChanged="AudioVolumeSlider_Changed"/>
+                            <Slider x:Name="MicVolSlider" Minimum="0" Maximum="100" Style="{StaticResource FluentSlider}" Margin="0,0,0,8" ValueChanged="AudioVolumeSlider_Changed"/>
 
-                            <!-- Mic Source Selector -->
-                            <TextBlock Text="Mikrofon Kaynağı" FontSize="12" Foreground="{StaticResource TextSecondary}" Margin="0,0,0,6"/>
-                            <WrapPanel Margin="0,0,0,8">
-                                <RadioButton x:Name="MicSrcAuto" GroupName="AudioMicSrc" Tag="Auto" Content="Otomatik" Style="{StaticResource PillOptionRadio}" Checked="AudioRouting_Changed"/>
-                                <RadioButton x:Name="MicSrcBuiltIn" GroupName="AudioMicSrc" Tag="BuiltInMic" Content="Dahili" Style="{StaticResource PillOptionRadio}" Checked="AudioRouting_Changed"/>
-                                <RadioButton x:Name="MicSrcHeadset" GroupName="AudioMicSrc" Tag="HeadsetMic" Content="AUX Mic" Style="{StaticResource PillOptionRadio}" Checked="AudioRouting_Changed"/>
-                            </WrapPanel>
+                            <!-- Mic Source Selector (DualSense has Built-in + AUX; DS4 only has 3.5mm AUX mic) -->
+                            <StackPanel x:Name="MicSourceSection">
+                                <TextBlock Text="Mikrofon Kaynağı" FontSize="12" Foreground="{StaticResource TextSecondary}" Margin="0,0,0,5"/>
+                                <WrapPanel Margin="0,0,0,4">
+                                    <RadioButton x:Name="MicSrcAuto" GroupName="AudioMicSrc" Tag="Auto" Content="Otomatik" Style="{StaticResource PillOptionRadio}" Checked="AudioRouting_Changed"/>
+                                    <RadioButton x:Name="MicSrcBuiltIn" GroupName="AudioMicSrc" Tag="BuiltInMic" Content="Dahili" Style="{StaticResource PillOptionRadio}" Checked="AudioRouting_Changed"/>
+                                    <RadioButton x:Name="MicSrcHeadset" GroupName="AudioMicSrc" Tag="HeadsetMic" Content="AUX Mic" Style="{StaticResource PillOptionRadio}" Checked="AudioRouting_Changed"/>
+                                </WrapPanel>
+                            </StackPanel>
 
-                            <!-- Echo & Noise Cancel -->
-                            <Grid Margin="0,0,0,8">
+                            <!-- Echo & Noise Cancel (DualSense USB hardware DSP only) -->
+                            <Grid x:Name="MicDspRow" Margin="0,0,0,7">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="8"/>
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
-                                <Border Grid.Column="0" Background="{StaticResource BgSurface}" CornerRadius="8" Padding="11,8">
+                                <Border Grid.Column="0" Background="{StaticResource BgSurface}" CornerRadius="8" Padding="10,7">
                                     <Grid>
                                         <TextBlock Text="Yankı Önleme" FontSize="12" VerticalAlignment="Center"/>
                                         <CheckBox x:Name="MicEchoCancelToggle" Style="{StaticResource FluentToggle}" HorizontalAlignment="Right" Checked="AudioDspToggle_Changed" Unchecked="AudioDspToggle_Changed"/>
                                     </Grid>
                                 </Border>
-                                <Border Grid.Column="2" Background="{StaticResource BgSurface}" CornerRadius="8" Padding="11,8">
+                                <Border Grid.Column="2" Background="{StaticResource BgSurface}" CornerRadius="8" Padding="10,7">
                                     <Grid>
                                         <TextBlock Text="Gürültü Önleme" FontSize="12" VerticalAlignment="Center"/>
                                         <CheckBox x:Name="MicNoiseCancelToggle" Style="{StaticResource FluentToggle}" HorizontalAlignment="Right" Checked="AudioDspToggle_Changed" Unchecked="AudioDspToggle_Changed"/>
@@ -531,8 +523,8 @@
                                 </Border>
                             </Grid>
 
-                            <!-- Bluetooth Mic Hardware Note -->
-                            <Border Background="{StaticResource BgSurface}" CornerRadius="8" Padding="12,9">
+                            <!-- Bluetooth Mic Hardware Note (DS4 Bluetooth) -->
+                            <Border x:Name="BtMicNoteBar" Background="{StaticResource BgSurface}" CornerRadius="8" Padding="11,8">
                                 <StackPanel>
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="Bluetooth Mikrofon" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
@@ -548,39 +540,39 @@
                 </Grid>
                 </StackPanel>
             </StackPanel>
-        </ScrollViewer>
+        </Grid>
 
         <!-- PAGE 3: DUALSENSE (PS5) -->
-        <ScrollViewer x:Name="PageDualSense" Grid.Row="3" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+        <Grid x:Name="PageDualSense" Grid.Row="3" Visibility="Collapsed">
             <StackPanel>
                 <!-- DualSense Live Status Banner -->
-                <Border x:Name="Ds5Banner" Background="#184F8CFF" BorderBrush="#384F8CFF" BorderThickness="1" CornerRadius="10" Padding="14,10" Margin="0,0,0,14">
+                <Border x:Name="Ds5Banner" Background="#184F8CFF" BorderBrush="#384F8CFF" BorderThickness="1" CornerRadius="10" Padding="13,8" Margin="0,0,0,10">
                     <StackPanel Orientation="Horizontal">
                         <Ellipse x:Name="Ds5BannerDot" Width="8" Height="8" Fill="{StaticResource AccentBrush}" Margin="0,0,10,0" VerticalAlignment="Center"/>
-                        <TextBlock x:Name="Ds5BannerText" Text="DualSense (PS5 / Edge) bağlandığında anlık uygulanır." FontSize="12.5" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="Ds5BannerText" Text="DualSense (PS5 / Edge) bağlandığında anlık uygulanır." FontSize="12" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center"/>
                     </StackPanel>
                 </Border>
 
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="1.1*"/>
-                        <ColumnDefinition Width="14"/>
+                        <ColumnDefinition Width="12"/>
                         <ColumnDefinition Width="0.9*"/>
                     </Grid.ColumnDefinitions>
 
                     <!-- ADAPTIVE TRIGGERS CARD -->
-                    <Border Grid.Column="0" Style="{StaticResource CardBorder}">
+                    <Border Grid.Column="0" Style="{StaticResource CardBorder}" Padding="15,12">
                         <StackPanel>
-                            <TextBlock Text="Uyarlanabilir Tetikler" FontSize="14.5" FontWeight="SemiBold" Margin="0,0,0,12"/>
+                            <TextBlock Text="Uyarlanabilir Tetikler" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,10"/>
 
                             <!-- L2 Trigger -->
-                            <Border Background="#11151E" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="1" CornerRadius="10" Padding="14,12" Margin="0,0,0,12">
+                            <Border Background="#11151E" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="1" CornerRadius="10" Padding="12,10" Margin="0,0,0,10">
                                 <StackPanel>
-                                    <Grid Margin="0,0,0,8">
+                                    <Grid Margin="0,0,0,6">
                                         <TextBlock Text="Sol Tetik (L2)" FontSize="13" FontWeight="SemiBold"/>
                                         <TextBlock x:Name="L2StrengthText" Text="Güç: %70" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                                     </Grid>
-                                    <WrapPanel Margin="0,0,0,4">
+                                    <WrapPanel Margin="0,0,0,2">
                                         <RadioButton x:Name="L2Off" GroupName="L2Mode" Tag="Off" Content="Kapalı" Style="{StaticResource PillOptionRadio}" Checked="Ds5TriggerMode_Changed"/>
                                         <RadioButton x:Name="L2Resistance" GroupName="L2Mode" Tag="Resistance" Content="Direnç" Style="{StaticResource PillOptionRadio}" Checked="Ds5TriggerMode_Changed"/>
                                         <RadioButton x:Name="L2Weapon" GroupName="L2Mode" Tag="Weapon" Content="Silah" Style="{StaticResource PillOptionRadio}" Checked="Ds5TriggerMode_Changed"/>
@@ -592,13 +584,13 @@
                             </Border>
 
                             <!-- R2 Trigger -->
-                            <Border Background="#11151E" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="1" CornerRadius="10" Padding="14,12" Margin="0,0,0,14">
+                            <Border Background="#11151E" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="1" CornerRadius="10" Padding="12,10" Margin="0,0,0,10">
                                 <StackPanel>
-                                    <Grid Margin="0,0,0,8">
+                                    <Grid Margin="0,0,0,6">
                                         <TextBlock Text="Sağ Tetik (R2)" FontSize="13" FontWeight="SemiBold"/>
                                         <TextBlock x:Name="R2StrengthText" Text="Güç: %70" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                                     </Grid>
-                                    <WrapPanel Margin="0,0,0,4">
+                                    <WrapPanel Margin="0,0,0,2">
                                         <RadioButton x:Name="R2Off" GroupName="R2Mode" Tag="Off" Content="Kapalı" Style="{StaticResource PillOptionRadio}" Checked="Ds5TriggerMode_Changed"/>
                                         <RadioButton x:Name="R2Resistance" GroupName="R2Mode" Tag="Resistance" Content="Direnç" Style="{StaticResource PillOptionRadio}" Checked="Ds5TriggerMode_Changed"/>
                                         <RadioButton x:Name="R2Weapon" GroupName="R2Mode" Tag="Weapon" Content="Silah" Style="{StaticResource PillOptionRadio}" Checked="Ds5TriggerMode_Changed"/>
@@ -615,18 +607,18 @@
                                     <ColumnDefinition Width="10"/>
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
-                                <Button Grid.Column="0" Content="L2 → R2 Eşitle" Style="{StaticResource SecondaryButton}" Click="SyncTriggersBtn_Click"/>
-                                <Button Grid.Column="2" Content="Tetikleri Sıfırla" Style="{StaticResource SecondaryButton}" Click="ResetTriggersBtn_Click"/>
+                                <Button Grid.Column="0" Content="L2 → R2 Eşitle" Style="{StaticResource SecondaryButton}" Height="33" Click="SyncTriggersBtn_Click"/>
+                                <Button Grid.Column="2" Content="Tetikleri Sıfırla" Style="{StaticResource SecondaryButton}" Height="33" Click="ResetTriggersBtn_Click"/>
                             </Grid>
                         </StackPanel>
                     </Border>
 
                     <!-- RIGHT COLUMN: LEDS + HAPTIC RUMBLE MODE -->
                     <StackPanel Grid.Column="2">
-                        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,14">
+                        <Border Style="{StaticResource CardBorder}" Padding="15,12" Margin="0,0,0,10">
                             <StackPanel>
-                                <Grid Margin="0,0,0,12">
-                                    <TextBlock Text="Oyuncu &amp; Mute LED" FontSize="14.5" FontWeight="SemiBold"/>
+                                <Grid Margin="0,0,0,8">
+                                    <TextBlock Text="Oyuncu &amp; Mute LED" FontSize="14" FontWeight="SemiBold"/>
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                                         <Ellipse x:Name="PLed0" Width="6" Height="6" Fill="#334155" Margin="2,0"/>
                                         <Ellipse x:Name="PLed1" Width="6" Height="6" Fill="#334155" Margin="2,0"/>
@@ -636,8 +628,8 @@
                                     </StackPanel>
                                 </Grid>
 
-                                <TextBlock Text="Oyuncu LED Sayısı" FontSize="12" Foreground="{StaticResource TextSecondary}" Margin="0,0,0,6"/>
-                                <WrapPanel Margin="0,0,0,6">
+                                <TextBlock Text="Oyuncu LED Sayısı" FontSize="12" Foreground="{StaticResource TextSecondary}" Margin="0,0,0,5"/>
+                                <WrapPanel Margin="0,0,0,4">
                                     <RadioButton x:Name="PLedCnt0" GroupName="PLedCount" Tag="0" Content="Kapalı" Style="{StaticResource PillOptionRadio}" Checked="Ds5Led_Changed"/>
                                     <RadioButton x:Name="PLedCnt1" GroupName="PLedCount" Tag="1" Content="1" Style="{StaticResource PillOptionRadio}" Checked="Ds5Led_Changed"/>
                                     <RadioButton x:Name="PLedCnt2" GroupName="PLedCount" Tag="2" Content="2" Style="{StaticResource PillOptionRadio}" Checked="Ds5Led_Changed"/>
@@ -646,14 +638,14 @@
                                     <RadioButton x:Name="PLedCnt5" GroupName="PLedCount" Tag="5" Content="5" Style="{StaticResource PillOptionRadio}" Checked="Ds5Led_Changed"/>
                                 </WrapPanel>
 
-                                <TextBlock Text="LED Parlaklığı" FontSize="12" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,6"/>
-                                <WrapPanel Margin="0,0,0,6">
+                                <TextBlock Text="LED Parlaklığı" FontSize="12" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,5"/>
+                                <WrapPanel Margin="0,0,0,4">
                                     <RadioButton x:Name="LedBrightHigh" GroupName="PLedBright" Tag="High" Content="Yüksek" Style="{StaticResource PillOptionRadio}" Checked="Ds5Led_Changed"/>
                                     <RadioButton x:Name="LedBrightMed" GroupName="PLedBright" Tag="Medium" Content="Orta" Style="{StaticResource PillOptionRadio}" Checked="Ds5Led_Changed"/>
                                     <RadioButton x:Name="LedBrightLow" GroupName="PLedBright" Tag="Low" Content="Düşük" Style="{StaticResource PillOptionRadio}" Checked="Ds5Led_Changed"/>
                                 </WrapPanel>
 
-                                <TextBlock Text="Susturma (Mute) LED" FontSize="12" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,6"/>
+                                <TextBlock Text="Susturma (Mute) LED" FontSize="12" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,5"/>
                                 <WrapPanel>
                                     <RadioButton x:Name="MuteLedAuto" GroupName="MuteLed" Tag="Auto" Content="Otomatik" Style="{StaticResource PillOptionRadio}" Checked="Ds5Led_Changed"/>
                                     <RadioButton x:Name="MuteLedOff" GroupName="MuteLed" Tag="Off" Content="Kapalı" Style="{StaticResource PillOptionRadio}" Checked="Ds5Led_Changed"/>
@@ -664,11 +656,11 @@
                         </Border>
 
                         <!-- DUALSENSE HAPTIC RUMBLE MODE -->
-                        <Border Style="{StaticResource CardBorder}">
+                        <Border Style="{StaticResource CardBorder}" Padding="15,12">
                             <StackPanel>
-                                <TextBlock Text="Haptik Titreşim" FontSize="14.5" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                                <TextBlock Text="Haptik Titreşim" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,8"/>
 
-                                <RadioButton x:Name="Ds5RumbleAccurate" GroupName="Ds5RumbleMode" Style="{StaticResource ModeCardRadio}" Margin="0,0,0,8" Checked="Ds5RumbleMode_Changed">
+                                <RadioButton x:Name="Ds5RumbleAccurate" GroupName="Ds5RumbleMode" Style="{StaticResource ModeCardRadio}" Margin="0,0,0,7" Checked="Ds5RumbleMode_Changed">
                                     <StackPanel>
                                         <TextBlock Text="Hassas (Önerilen)" FontSize="13" FontWeight="SemiBold"/>
                                         <TextBlock Text="Derin ve doğal haptik geri bildirim" FontSize="11.5" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,0"/>
@@ -686,39 +678,39 @@
                     </StackPanel>
                 </Grid>
             </StackPanel>
-        </ScrollViewer>
+        </Grid>
 
         <!-- PAGE 4: ANALOG & LIVE TEST -->
-        <ScrollViewer x:Name="PageTest" Grid.Row="3" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+        <Grid x:Name="PageTest" Grid.Row="3" Visibility="Collapsed">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="14"/>
+                    <ColumnDefinition Width="12"/>
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="14"/>
+                    <RowDefinition Height="10"/>
                     <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="14"/>
+                    <RowDefinition Height="10"/>
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
                 <!-- LEFT STICK & DEADZONE -->
-                <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource CardBorder}">
+                <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource CardBorder}" Padding="15,12">
                     <StackPanel>
-                        <Grid Margin="0,0,0,12">
-                            <TextBlock Text="Sol Analog" FontSize="14.5" FontWeight="SemiBold"/>
+                        <Grid Margin="0,0,0,8">
+                            <TextBlock Text="Sol Analog" FontSize="14" FontWeight="SemiBold"/>
                             <TextBlock x:Name="LeftStickCoords" Text="X: 0.00  Y: 0.00" FontSize="12" Foreground="{StaticResource TextSecondary}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                         </Grid>
 
-                        <Canvas x:Name="LeftStickCanvas" Width="156" Height="156" HorizontalAlignment="Center" Margin="0,0,0,14">
-                            <Ellipse Width="156" Height="156" Fill="#0F131C" Stroke="#2A3247" StrokeThickness="1.5"/>
-                            <Line X1="78" Y1="6" X2="78" Y2="150" Stroke="#1E2536" StrokeThickness="1"/>
-                            <Line X1="6" Y1="78" X2="150" Y2="78" Stroke="#1E2536" StrokeThickness="1"/>
-                            <Ellipse x:Name="LeftDeadzoneCircle" Width="24" Height="24" Fill="#224F8CFF" Stroke="#664F8CFF" StrokeThickness="1" Canvas.Left="66" Canvas.Top="66"/>
-                            <Ellipse x:Name="LeftRawDot" Width="8" Height="8" Fill="#64748B" Canvas.Left="74" Canvas.Top="74"/>
-                            <Ellipse x:Name="LeftOutDot" Width="14" Height="14" Fill="{StaticResource AccentBrush}" Stroke="White" StrokeThickness="1.5" Canvas.Left="71" Canvas.Top="71"/>
+                        <Canvas x:Name="LeftStickCanvas" Width="136" Height="136" HorizontalAlignment="Center" Margin="0,0,0,10">
+                            <Ellipse Width="136" Height="136" Fill="#0F131C" Stroke="#2A3247" StrokeThickness="1.5"/>
+                            <Line X1="68" Y1="6" X2="68" Y2="130" Stroke="#1E2536" StrokeThickness="1"/>
+                            <Line X1="6" Y1="68" X2="130" Y2="68" Stroke="#1E2536" StrokeThickness="1"/>
+                            <Ellipse x:Name="LeftDeadzoneCircle" Width="20" Height="20" Fill="#224F8CFF" Stroke="#664F8CFF" StrokeThickness="1" Canvas.Left="58" Canvas.Top="58"/>
+                            <Ellipse x:Name="LeftRawDot" Width="8" Height="8" Fill="#64748B" Canvas.Left="64" Canvas.Top="64"/>
+                            <Ellipse x:Name="LeftOutDot" Width="14" Height="14" Fill="{StaticResource AccentBrush}" Stroke="White" StrokeThickness="1.5" Canvas.Left="61" Canvas.Top="61"/>
                         </Canvas>
 
                         <Grid>
@@ -727,7 +719,7 @@
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="38"/>
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="Ölü Bölge" FontSize="12.5" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                            <TextBlock Text="Ölü Bölge" FontSize="12" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,10,0"/>
                             <Slider x:Name="LeftDzSlider" Grid.Column="1" Minimum="0" Maximum="40" Style="{StaticResource FluentSlider}" ValueChanged="DeadzoneSlider_Changed"/>
                             <TextBlock x:Name="LeftDzText" Grid.Column="2" Text="%8" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                         </Grid>
@@ -735,20 +727,20 @@
                 </Border>
 
                 <!-- RIGHT STICK & DEADZONE -->
-                <Border Grid.Row="0" Grid.Column="2" Style="{StaticResource CardBorder}">
+                <Border Grid.Row="0" Grid.Column="2" Style="{StaticResource CardBorder}" Padding="15,12">
                     <StackPanel>
-                        <Grid Margin="0,0,0,12">
-                            <TextBlock Text="Sağ Analog" FontSize="14.5" FontWeight="SemiBold"/>
+                        <Grid Margin="0,0,0,8">
+                            <TextBlock Text="Sağ Analog" FontSize="14" FontWeight="SemiBold"/>
                             <TextBlock x:Name="RightStickCoords" Text="X: 0.00  Y: 0.00" FontSize="12" Foreground="{StaticResource TextSecondary}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                         </Grid>
 
-                        <Canvas x:Name="RightStickCanvas" Width="156" Height="156" HorizontalAlignment="Center" Margin="0,0,0,14">
-                            <Ellipse Width="156" Height="156" Fill="#0F131C" Stroke="#2A3247" StrokeThickness="1.5"/>
-                            <Line X1="78" Y1="6" X2="78" Y2="150" Stroke="#1E2536" StrokeThickness="1"/>
-                            <Line X1="6" Y1="78" X2="150" Y2="78" Stroke="#1E2536" StrokeThickness="1"/>
-                            <Ellipse x:Name="RightDeadzoneCircle" Width="24" Height="24" Fill="#224F8CFF" Stroke="#664F8CFF" StrokeThickness="1" Canvas.Left="66" Canvas.Top="66"/>
-                            <Ellipse x:Name="RightRawDot" Width="8" Height="8" Fill="#64748B" Canvas.Left="74" Canvas.Top="74"/>
-                            <Ellipse x:Name="RightOutDot" Width="14" Height="14" Fill="{StaticResource AccentBrush}" Stroke="White" StrokeThickness="1.5" Canvas.Left="71" Canvas.Top="71"/>
+                        <Canvas x:Name="RightStickCanvas" Width="136" Height="136" HorizontalAlignment="Center" Margin="0,0,0,10">
+                            <Ellipse Width="136" Height="136" Fill="#0F131C" Stroke="#2A3247" StrokeThickness="1.5"/>
+                            <Line X1="68" Y1="6" X2="68" Y2="130" Stroke="#1E2536" StrokeThickness="1"/>
+                            <Line X1="6" Y1="68" X2="130" Y2="68" Stroke="#1E2536" StrokeThickness="1"/>
+                            <Ellipse x:Name="RightDeadzoneCircle" Width="20" Height="20" Fill="#224F8CFF" Stroke="#664F8CFF" StrokeThickness="1" Canvas.Left="58" Canvas.Top="58"/>
+                            <Ellipse x:Name="RightRawDot" Width="8" Height="8" Fill="#64748B" Canvas.Left="64" Canvas.Top="64"/>
+                            <Ellipse x:Name="RightOutDot" Width="14" Height="14" Fill="{StaticResource AccentBrush}" Stroke="White" StrokeThickness="1.5" Canvas.Left="61" Canvas.Top="61"/>
                         </Canvas>
 
                         <Grid>
@@ -757,7 +749,7 @@
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="38"/>
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="Ölü Bölge" FontSize="12.5" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                            <TextBlock Text="Ölü Bölge" FontSize="12" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,10,0"/>
                             <Slider x:Name="RightDzSlider" Grid.Column="1" Minimum="0" Maximum="40" Style="{StaticResource FluentSlider}" ValueChanged="DeadzoneSlider_Changed"/>
                             <TextBlock x:Name="RightDzText" Grid.Column="2" Text="%8" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                         </Grid>
@@ -765,11 +757,11 @@
                 </Border>
 
                 <!-- TRIGGERS & BUTTONS LIVE TEST -->
-                <Border Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3" Style="{StaticResource CardBorder}">
+                <Border Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3" Style="{StaticResource CardBorder}" Padding="15,12">
                     <StackPanel>
-                        <TextBlock Text="Tetik &amp; Tuş Testi" FontSize="14.5" FontWeight="SemiBold" Margin="0,0,0,12"/>
+                        <TextBlock Text="Tetik &amp; Tuş Testi" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,8"/>
 
-                        <Grid Margin="0,0,0,14">
+                        <Grid Margin="0,0,0,10">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="30"/>
                                 <ColumnDefinition Width="*"/>
@@ -806,20 +798,20 @@
                             <Border x:Name="ChipR1" Style="{StaticResource TestChip}"><TextBlock Text="R1" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
                             <Border x:Name="ChipL3" Style="{StaticResource TestChip}"><TextBlock Text="L3" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
                             <Border x:Name="ChipR3" Style="{StaticResource TestChip}"><TextBlock Text="R3" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-                            <Border x:Name="ChipShare" Style="{StaticResource TestChip}"><TextBlock Text="Share" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                            <Border x:Name="ChipShare" Style="{StaticResource TestChip}"><TextBlock x:Name="ChipShareText" Text="Share" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
                             <Border x:Name="ChipOptions" Style="{StaticResource TestChip}"><TextBlock Text="Options" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
                             <Border x:Name="ChipPS" Style="{StaticResource TestChip}"><TextBlock Text="PS" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
                             <Border x:Name="ChipTouch" Style="{StaticResource TestChip}"><TextBlock Text="Touchpad" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-                            <Border x:Name="ChipMute" Style="{StaticResource TestChip}"><TextBlock Text="Mute" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                            <Border x:Name="ChipMute" Style="{StaticResource TestChip}" Visibility="Collapsed"><TextBlock Text="Mute" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
                         </WrapPanel>
                     </StackPanel>
                 </Border>
 
                 <!-- RUMBLE & MOTOR TEST -->
-                <Border Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="3" Style="{StaticResource CardBorder}">
+                <Border Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="3" Style="{StaticResource CardBorder}" Padding="15,12">
                     <StackPanel>
-                        <Grid Margin="0,0,0,10">
-                            <TextBlock Text="Titreşim &amp; Motor Testi" FontSize="14.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
+                        <Grid Margin="0,0,0,8">
+                            <TextBlock Text="Titreşim &amp; Motor Testi" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
                             <Border Background="{StaticResource AccentSoftBrush}" CornerRadius="6" Padding="9,3" HorizontalAlignment="Right" VerticalAlignment="Center">
                                 <TextBlock x:Name="RumbleValueText" Text="%100" FontSize="12" FontWeight="Bold" Foreground="{StaticResource AccentBrush}"/>
                             </Border>
@@ -834,47 +826,47 @@
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <Slider x:Name="RumbleSlider" Grid.Column="0" Minimum="0" Maximum="100" Style="{StaticResource FluentSlider}" VerticalAlignment="Center" ValueChanged="RumbleSlider_Changed"/>
-                            <Button Grid.Column="2" Content="Hafif Motor Testi" Style="{StaticResource SecondaryButton}" MinWidth="132" Click="TestLightRumble_Click"/>
-                            <Button Grid.Column="4" Content="Güçlü Motor Testi" Style="{StaticResource SecondaryButton}" MinWidth="132" Click="TestHeavyRumble_Click"/>
+                            <Button x:Name="TestLightRumbleBtn" Grid.Column="2" Content="Hafif Motor Testi" Style="{StaticResource SecondaryButton}" Height="33" MinWidth="128" IsEnabled="False" Click="TestLightRumble_Click"/>
+                            <Button x:Name="TestHeavyRumbleBtn" Grid.Column="4" Content="Güçlü Motor Testi" Style="{StaticResource SecondaryButton}" Height="33" MinWidth="128" IsEnabled="False" Click="TestHeavyRumble_Click"/>
                         </Grid>
                     </StackPanel>
                 </Border>
             </Grid>
-        </ScrollViewer>
+        </Grid>
 
         <!-- PAGE 5: AYARLAR -->
-        <ScrollViewer x:Name="PageSettings" Grid.Row="3" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+        <Grid x:Name="PageSettings" Grid.Row="3" Visibility="Collapsed">
             <StackPanel>
                 <!-- App Behavior -->
-                <Border Style="{StaticResource CardBorder}" Margin="0,0,0,14">
+                <Border Style="{StaticResource CardBorder}" Padding="15,11" Margin="0,0,0,10">
                     <StackPanel>
-                        <TextBlock Text="Uygulama Davranışı" FontSize="14.5" FontWeight="SemiBold" Margin="0,0,0,12"/>
+                        <TextBlock Text="Uygulama Davranışı" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,8"/>
 
-                        <Border Background="{StaticResource BgSurface}" CornerRadius="8" Padding="14,10" Margin="0,0,0,8">
+                        <Border Background="{StaticResource BgSurface}" CornerRadius="8" Padding="12,8" Margin="0,0,0,6">
                             <Grid>
                                 <StackPanel>
-                                    <TextBlock Text="Kapatınca sistem tepsisine küçült" FontSize="13" FontWeight="Medium"/>
-                                    <TextBlock Text="Pencere kapatıldığında arka planda çalışmaya devam eder" FontSize="11.5" Foreground="{StaticResource TextMuted}" Margin="0,2,0,0"/>
+                                    <TextBlock Text="Kapatınca sistem tepsisine küçült" FontSize="12.5" FontWeight="Medium"/>
+                                    <TextBlock Text="Pencere kapatıldığında arka planda çalışmaya devam eder" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,1,0,0"/>
                                 </StackPanel>
                                 <CheckBox x:Name="MinimizeToTrayToggle" Style="{StaticResource FluentToggle}" HorizontalAlignment="Right" Checked="AppSettingToggle_Changed" Unchecked="AppSettingToggle_Changed"/>
                             </Grid>
                         </Border>
 
-                        <Border Background="{StaticResource BgSurface}" CornerRadius="8" Padding="14,10" Margin="0,0,0,8">
+                        <Border Background="{StaticResource BgSurface}" CornerRadius="8" Padding="12,8" Margin="0,0,0,6">
                             <Grid>
                                 <StackPanel>
-                                    <TextBlock Text="Sistem tepsisinde küçültülmüş başlat" FontSize="13" FontWeight="Medium"/>
-                                    <TextBlock Text="Açıldığında pencere göstermeden arka planda başlar" FontSize="11.5" Foreground="{StaticResource TextMuted}" Margin="0,2,0,0"/>
+                                    <TextBlock Text="Sistem tepsisinde küçültülmüş başlat" FontSize="12.5" FontWeight="Medium"/>
+                                    <TextBlock Text="Açıldığında pencere göstermeden arka planda başlar" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,1,0,0"/>
                                 </StackPanel>
                                 <CheckBox x:Name="StartMinimizedToggle" Style="{StaticResource FluentToggle}" HorizontalAlignment="Right" Checked="AppSettingToggle_Changed" Unchecked="AppSettingToggle_Changed"/>
                             </Grid>
                         </Border>
 
-                        <Border Background="{StaticResource BgSurface}" CornerRadius="8" Padding="14,10">
+                        <Border Background="{StaticResource BgSurface}" CornerRadius="8" Padding="12,8">
                             <Grid>
                                 <StackPanel>
-                                    <TextBlock Text="Windows başlangıcında otomatik çalıştır" FontSize="13" FontWeight="Medium"/>
-                                    <TextBlock Text="Bilgisayar açıldığında DS Hub otomatik olarak başlar" FontSize="11.5" Foreground="{StaticResource TextMuted}" Margin="0,2,0,0"/>
+                                    <TextBlock Text="Windows başlangıcında otomatik çalıştır" FontSize="12.5" FontWeight="Medium"/>
+                                    <TextBlock Text="Bilgisayar açıldığında DS Hub otomatik olarak başlar" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,1,0,0"/>
                                 </StackPanel>
                                 <CheckBox x:Name="RunAtStartupToggle" Style="{StaticResource FluentToggle}" HorizontalAlignment="Right" Checked="StartupToggle_Changed" Unchecked="StartupToggle_Changed"/>
                             </Grid>
@@ -883,58 +875,58 @@
                 </Border>
 
                 <!-- Audio Quick Switch & Automation -->
-                <Border Style="{StaticResource CardBorder}" Margin="0,0,0,14">
+                <Border Style="{StaticResource CardBorder}" Padding="15,11" Margin="0,0,0,10">
                     <StackPanel>
-                        <Grid Margin="0,0,0,12">
-                            <TextBlock Text="Ses Hızlı Geçiş &amp; Otomasyon" FontSize="14.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        <Grid Margin="0,0,0,8">
+                            <TextBlock Text="Ses Hızlı Geçiş &amp; Otomasyon" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
                             <Border x:Name="SettingsAudioLockPill" Background="#22F59E0B" CornerRadius="6" Padding="9,3" HorizontalAlignment="Right" VerticalAlignment="Center" Visibility="Collapsed">
-                                <TextBlock Text="Ses Sürücüsü Gerekli" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource WarningBrush}"/>
+                                <TextBlock x:Name="SettingsAudioLockPillText" Text="Ses Sürücüsü Gerekli" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource WarningBrush}"/>
                             </Border>
                         </Grid>
 
                         <StackPanel x:Name="SettingsAudioControls">
-                        <Grid Margin="0,0,0,12">
+                        <Grid Margin="0,0,0,8">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="1.35*"/>
-                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="8"/>
                                 <ColumnDefinition Width="1.15*"/>
-                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="8"/>
                                 <ColumnDefinition Width="0.8*"/>
-                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="8"/>
                                 <ColumnDefinition Width="1*"/>
                             </Grid.ColumnDefinitions>
-                            <Button x:Name="SwitchBothAudioBtn" Grid.Column="0" Content="AUX + Mic Varsayılan" Style="{StaticResource PrimaryButton}" Click="SwitchBothAudioBtn_Click"/>
-                            <Button x:Name="RestorePcAudioBtn" Grid.Column="2" Content="PC Sesine Dön" Style="{StaticResource SecondaryButton}" IsEnabled="False" Click="RestorePcAudioBtn_Click"/>
-                            <Button Grid.Column="4" Content="Yenile" Style="{StaticResource SecondaryButton}" Click="RefreshAudioBtn_Click"/>
-                            <Button Grid.Column="6" Content="Ses Ayarları" Style="{StaticResource SecondaryButton}" Click="OpenWinSoundBtn_Click"/>
+                            <Button x:Name="SwitchBothAudioBtn" Grid.Column="0" Content="AUX + Mic Varsayılan" Style="{StaticResource PrimaryButton}" Height="33" Click="SwitchBothAudioBtn_Click"/>
+                            <Button x:Name="RestorePcAudioBtn" Grid.Column="2" Content="PC Sesine Dön" Style="{StaticResource SecondaryButton}" Height="33" IsEnabled="False" Click="RestorePcAudioBtn_Click"/>
+                            <Button Grid.Column="4" Content="Yenile" Style="{StaticResource SecondaryButton}" Height="33" Click="RefreshAudioBtn_Click"/>
+                            <Button Grid.Column="6" Content="Ses Ayarları" Style="{StaticResource SecondaryButton}" Height="33" Click="OpenWinSoundBtn_Click"/>
                         </Grid>
 
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="8"/>
                                 <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="8"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
 
-                            <Border Grid.Column="0" Background="{StaticResource BgSurface}" CornerRadius="8" Padding="12,9">
+                            <Border Grid.Column="0" Background="{StaticResource BgSurface}" CornerRadius="8" Padding="11,7">
                                 <Grid>
                                     <TextBlock Text="USB bağlanınca geç" FontSize="12" TextWrapping="Wrap" Margin="0,0,8,0" VerticalAlignment="Center"/>
                                     <CheckBox x:Name="AutoSwitchConnectToggle" Style="{StaticResource FluentToggle}" HorizontalAlignment="Right" Checked="AudioAutoToggle_Changed" Unchecked="AudioAutoToggle_Changed"/>
                                 </Grid>
                             </Border>
 
-                            <Border Grid.Column="2" Background="{StaticResource BgSurface}" CornerRadius="8" Padding="12,9">
+                            <Border Grid.Column="2" Background="{StaticResource BgSurface}" CornerRadius="8" Padding="11,7">
                                 <Grid>
                                     <TextBlock Text="AUX takılınca geç" FontSize="12" TextWrapping="Wrap" Margin="0,0,8,0" VerticalAlignment="Center"/>
                                     <CheckBox x:Name="AutoSwitchJackToggle" Style="{StaticResource FluentToggle}" HorizontalAlignment="Right" Checked="AudioAutoToggle_Changed" Unchecked="AudioAutoToggle_Changed"/>
                                 </Grid>
                             </Border>
 
-                            <Border Grid.Column="4" Background="{StaticResource BgSurface}" CornerRadius="8" Padding="12,9">
+                            <Border Grid.Column="4" Background="{StaticResource BgSurface}" CornerRadius="8" Padding="11,7">
                                 <Grid>
-                                    <TextBlock Text="Kopanınca geri dön" FontSize="12" TextWrapping="Wrap" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Bağlantı kopunca geri dön" FontSize="12" TextWrapping="Wrap" Margin="0,0,8,0" VerticalAlignment="Center"/>
                                     <CheckBox x:Name="AutoRestoreAudioToggle" Style="{StaticResource FluentToggle}" HorizontalAlignment="Right" Checked="AudioAutoToggle_Changed" Unchecked="AudioAutoToggle_Changed"/>
                                 </Grid>
                             </Border>
@@ -944,23 +936,26 @@
                 </Border>
 
                 <!-- System & Device -->
-                <Border Style="{StaticResource CardBorder}">
+                <Border Style="{StaticResource CardBorder}" Padding="15,11">
                     <StackPanel>
-                        <TextBlock Text="Sistem &amp; Cihaz" FontSize="14.5" FontWeight="SemiBold" Margin="0,0,0,12"/>
+                        <TextBlock Text="Sistem &amp; Cihaz" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,8"/>
 
-                        <Grid Margin="0,0,0,16">
+                        <Grid Margin="0,0,0,10">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="140"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
                             <Grid.RowDefinitions>
-                                <RowDefinition Height="28"/>
-                                <RowDefinition Height="28"/>
-                                <RowDefinition Height="28"/>
+                                <RowDefinition Height="24"/>
+                                <RowDefinition Height="24"/>
+                                <RowDefinition Height="24"/>
                             </Grid.RowDefinitions>
 
                             <TextBlock Grid.Row="0" Grid.Column="0" Text="Sanal Sürücü" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center"/>
-                            <TextBlock x:Name="DriverStatusText" Grid.Row="0" Grid.Column="1" Text="ViGEmBus Hazır" FontWeight="SemiBold" Foreground="{StaticResource SuccessBrush}" VerticalAlignment="Center"/>
+                            <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock x:Name="DriverStatusText" Text="ViGEmBus Hazır" FontWeight="SemiBold" Foreground="{StaticResource SuccessBrush}" VerticalAlignment="Center"/>
+                                <Button x:Name="InstallVigemBtn" Content="ViGEmBus Kur" Style="{StaticResource CompactPrimaryButton}" Height="24" Margin="10,0,0,0" Visibility="Collapsed" Click="InstallVigemBtn_Click"/>
+                            </StackPanel>
 
                             <TextBlock Grid.Row="1" Grid.Column="0" Text="Bağlı Cihaz" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center"/>
                             <TextBlock x:Name="ConnectedDeviceInfo" Grid.Row="1" Grid.Column="1" Text="Bağlı cihaz yok" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
@@ -970,13 +965,13 @@
                         </Grid>
 
                         <StackPanel Orientation="Horizontal">
-                            <Button x:Name="DisconnectBtBtn" Content="Bluetooth Kes" ToolTip="Kontrolcüde Options + PS tuşlarına basarak da kapatabilirsiniz" Style="{StaticResource SecondaryButton}" MinWidth="128" Click="DisconnectBtBtn_Click" IsEnabled="False"/>
-                            <Button x:Name="InstallActionBtn" Content="Masaüstü Kısayolu Oluştur" Style="{StaticResource SecondaryButton}" Margin="10,0,0,0" MinWidth="172" Click="InstallActionBtn_Click"/>
-                            <Button Content="Tam Çıkış" Style="{StaticResource DangerSecondaryButton}" Margin="10,0,0,0" MinWidth="112" Click="FullExitBtn_Click"/>
+                            <Button x:Name="DisconnectBtBtn" Content="Bluetooth Kes" ToolTip="Kontrolcüde Options + PS tuşlarına basarak da kapatabilirsiniz" Style="{StaticResource SecondaryButton}" Height="33" MinWidth="124" Click="DisconnectBtBtn_Click" IsEnabled="False"/>
+                            <Button x:Name="InstallActionBtn" Content="Masaüstü Kısayolu Oluştur" Style="{StaticResource SecondaryButton}" Height="33" Margin="10,0,0,0" MinWidth="168" Click="InstallActionBtn_Click"/>
+                            <Button Content="Tam Çıkış" Style="{StaticResource DangerSecondaryButton}" Height="33" Margin="10,0,0,0" MinWidth="108" Click="FullExitBtn_Click"/>
                         </StackPanel>
                     </StackPanel>
                 </Border>
             </StackPanel>
-        </ScrollViewer>
+        </Grid>
     </Grid>
 </Window>

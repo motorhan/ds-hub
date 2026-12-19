@@ -13,6 +13,14 @@ public partial class App : System.Windows.Application
     {
         base.OnStartup(e);
 
+        // Elevated one-shot helper mode for unified offline driver bootstrap (ViGEmBus + VB-CABLE)
+        if (e.Args.Length >= 3 && e.Args[0].Equals("--install-drivers", StringComparison.OrdinalIgnoreCase))
+        {
+            int code = DriverBootstrapManager.RunElevatedInstallHelper(e.Args[1], e.Args[2]);
+            Shutdown(code);
+            return;
+        }
+
         // Elevated one-shot helper mode for in-app VB-CABLE virtual audio driver installation
         if (e.Args.Length >= 2 && e.Args[0].Equals("--install-vbcable", StringComparison.OrdinalIgnoreCase))
         {
@@ -67,6 +75,19 @@ public partial class App : System.Windows.Application
 
         var settings = AppSettings.Load();
         bool startMinimized = settings.StartMinimized || hasMinimizedArg;
+
+        // First-launch automatic offline driver setup (ViGEmBus + VB-CABLE bundled inside DSHub.exe)
+        if (!hasMinimizedArg && !settings.InitialDriverSetupCompleted)
+        {
+            var drvStatus = DriverBootstrapManager.CheckStatus();
+            if (drvStatus.AnyMissing)
+            {
+                var setupWin = new DriverSetupWindow(drvStatus);
+                setupWin.ShowDialog();
+            }
+            settings.InitialDriverSetupCompleted = true;
+            settings.Save();
+        }
 
         var win = new MainWindow(settings);
         MainWindow = win;

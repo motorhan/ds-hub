@@ -26,6 +26,7 @@ public partial class MainWindow : Window
     private bool _vbCableInstalling;
     private string _vbCableInstallStatus = string.Empty;
     private int _lastLoadedSlotIndex = -1;
+    private int _lastConnectedSlotsMask = -1;
 
     private ControllerSlotConfig ActiveConfig => _service.ActiveConfig;
 
@@ -60,12 +61,12 @@ public partial class MainWindow : Window
         _tray.ModeChanged += mode => Dispatcher.Invoke(() => SwitchOutputMode(mode));
         _tray.SwitchControllerAudioRequested += () =>
         {
-            if (!_service.IsAudioDriverInstalled) return;
+            if (!_service.IsAudioAvailableForActiveSlot) return;
             Task.Run(() => _service.Audio.SetBothControllerEndpointsAsDefault());
         };
         _tray.ToggleMicMuteRequested += () => Dispatcher.Invoke(() =>
         {
-            if (!_service.IsAudioDriverInstalled) return;
+            if (!_service.IsAudioAvailableForActiveSlot) return;
             _service.SetMicMuted(!ActiveConfig.MicMuted);
             UpdateMicMuteButtonUi();
             _settings.Save();
@@ -76,7 +77,10 @@ public partial class MainWindow : Window
         SourceInitialized += (_, _) => EnableWindows11DarkTitleBar();
 
         LoadSettingsIntoUi();
-        UpdateAudioDriverGateUi(_service.Audio.GetCachedSnapshot());
+        var initialState = _service.GetStateSnapshot();
+        var initialAudio = _service.Audio.GetCachedSnapshot();
+        UpdateControllerCapabilityUi(in initialState);
+        UpdateAudioDriverGateUi(in initialState, in initialAudio);
         _isLoadingUi = false;
 
         _service.Start();
@@ -168,6 +172,7 @@ public partial class MainWindow : Window
         DriverStatusText.Foreground = _service.IsDriverAvailable
             ? (WpfBrush)FindResource("SuccessBrush")
             : (WpfBrush)FindResource("DangerBrush");
+        InstallVigemBtn.Visibility = _service.IsDriverAvailable ? Visibility.Collapsed : Visibility.Visible;
 
         UpdateInstallStatusUi();
         RenderProfiles();
@@ -184,39 +189,100 @@ public partial class MainWindow : Window
 
     private void UpdateSlotBarVisuals()
     {
+        var radios = new[] { SlotRadio0, SlotRadio1, SlotRadio2, SlotRadio3 };
+        var titles = new[] { SlotTitle0, SlotTitle1, SlotTitle2, SlotTitle3 };
         var dots = new[] { SlotDot0, SlotDot1, SlotDot2, SlotDot3 };
         var metas = new[] { SlotMeta0, SlotMeta1, SlotMeta2, SlotMeta3 };
-        var mutedBrush = (WpfBrush)FindResource("TextMuted");
         var secondaryBrush = (WpfBrush)FindResource("TextSecondary");
         var successBrush = (WpfBrush)FindResource("SuccessBrush");
 
+        int mask = 0;
+        var connectedIndices = new List<int>(Ds4ControllerService.MaxSlots);
+        var snapshots = new ControllerState[Ds4ControllerService.MaxSlots];
+
         for (int i = 0; i < Ds4ControllerService.MaxSlots; i++)
         {
-            var snap = _service.GetSlotSnapshot(i);
-            if (snap.IsConnected)
+            snapshots[i] = _service.GetSlotSnapshot(i);
+            if (snapshots[i].IsConnected)
             {
-                var cfg = _settings.GetSlot(i);
-                var dotColor = (cfg.LightbarR == 0 && cfg.LightbarG == 0 && cfg.LightbarB == 0 && !cfg.LightbarBatteryMode)
-                    ? successBrush
-                    : new SolidColorBrush(WpfColor.FromRgb(cfg.LightbarR, cfg.LightbarG, cfg.LightbarB));
-                dots[i].Fill = dotColor;
+                mask |= (1 << i);
+                connectedIndices.Add(i);
+            }
+        }
 
-                string shortModel = snap.Model switch
-                {
-                    ControllerModel.DualSense => "DS5",
-                    ControllerModel.DualSenseEdge => "Edge",
-                    _ => "DS4"
-                };
-                metas[i].Text = snap.IsCharging ? $"{shortModel} · ⚡%{snap.BatteryPercent}" : $"{shortModel} · %{snap.BatteryPercent}";
-                metas[i].Foreground = secondaryBrush;
+        if (mask != _lastConnectedSlotsMask)
+        {
+            _lastConnectedSlotsMask = mask;
+            SlotBarGrid.ColumnDefinitions.Clear();
+
+            if (connectedIndices.Count == 0)
+            {
+                SlotBarGrid.Visibility = Visibility.Collapsed;
+                for (int i = 0; i < Ds4ControllerService.MaxSlots; i++)
+                    radios[i].Visibility = Visibility.Collapsed;
             }
             else
             {
-                dots[i].Fill = mutedBrush;
-                metas[i].Text = "Boş";
-                metas[i].Foreground = mutedBrush;
+                SlotBarGrid.Visibility = Visibility.Visible;
+                for (int i = 0; i < Ds4ControllerService.MaxSlots; i++)
+                    radios[i].Visibility = Visibility.Collapsed;
+
+                for (int c = 0; c < connectedIndices.Count; c++)
+                {
+                    if (c > 0)
+                        SlotBarGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(8) });
+                    SlotBarGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+                    int slotIdx = connectedIndices[c];
+                    Grid.SetColumn(radios[slotIdx], c * 2);
+                    radios[slotIdx].Visibility = Visibility.Visible;
+                    titles[slotIdx].Text = $"Kol {c + 1}";
+                }
             }
         }
+
+        for (int c = 0; c < connectedIndices.Count; c++)
+        {
+            int i = connectedIndices[c];
+            var snap = snapshots[i];
+            var cfg = _settings.GetSlot(i);
+            var (er, eg, eb) = _service.ComputeSlotEffectiveLightbarColor(i, snap.BatteryPercent, snap.IsCharging);
+            var dotColor = (er == 0 && eg == 0 && eb == 0 && !cfg.LightbarBatteryMode)
+                ? successBrush
+                : new SolidColorBrush(WpfColor.FromRgb(er, eg, eb));
+            dots[i].Fill = dotColor;
+
+            var caps = ControllerCapabilities.FromState(in snap);
+            string connShort = snap.ConnectionType == Ds4ConnectionType.Bluetooth ? "BT" : "USB";
+            metas[i].Text = snap.IsCharging
+                ? $"{caps.ShortSlotModelName} · {connShort} · ⚡%{snap.BatteryPercent}"
+                : $"{caps.ShortSlotModelName} · {connShort} · %{snap.BatteryPercent}";
+            metas[i].Foreground = secondaryBrush;
+        }
+    }
+
+    private void UpdateControllerCapabilityUi(in ControllerState s)
+    {
+        var caps = ControllerCapabilities.FromState(in s);
+
+        // Show DualSense (PS5) tab ONLY when a DualSense / DualSense Edge is connected
+        var ds5TabVis = caps.SupportsDualSenseTab ? Visibility.Visible : Visibility.Collapsed;
+        if (TabDualSenseRadio.Visibility != ds5TabVis)
+        {
+            TabDualSenseRadio.Visibility = ds5TabVis;
+            if (!caps.SupportsDualSenseTab && TabDualSenseRadio.IsChecked == true)
+            {
+                TabControlRadio.IsChecked = true;
+            }
+        }
+
+        // Adapt Live Test button chips to the connected controller model
+        ChipShareText.Text = caps.IsDualSense ? "Create" : "Share";
+        ChipMute.Visibility = caps.SupportsHardwareMuteButton ? Visibility.Visible : Visibility.Collapsed;
+
+        // Disable rumble motor test buttons when no controller is connected
+        TestLightRumbleBtn.IsEnabled = s.IsConnected;
+        TestHeavyRumbleBtn.IsEnabled = s.IsConnected;
     }
 
     private void SlotRadio_Checked(object sender, RoutedEventArgs e)
@@ -265,24 +331,23 @@ public partial class MainWindow : Window
 
         var cfg = ActiveConfig;
         var s = _service.GetStateSnapshot();
+        var caps = ControllerCapabilities.FromState(in s);
         int connectedCount = _service.ConnectedCount;
         int activeNum = _service.SelectedSlotIndex + 1;
-        _tray.UpdateState(in s, _service.IsRunning, cfg.OutputMode, cfg.MicMuted, connectedCount, activeNum, _service.IsAudioDriverInstalled);
+        _tray.UpdateState(in s, _service.IsRunning, cfg.OutputMode, cfg.MicMuted, connectedCount, activeNum, _service.IsAudioAvailableForActiveSlot);
 
         if (IsVisible)
+        {
             UpdateSlotBarVisuals();
+            UpdateControllerCapabilityUi(in s);
+        }
 
         if (s.IsConnected)
         {
             string connLabel = s.ConnectionType == Ds4ConnectionType.Bluetooth ? "Bluetooth" : "USB";
-            string modelTag = s.Model switch
-            {
-                ControllerModel.DualSense => "DualSense",
-                ControllerModel.DualSenseEdge => "DualSense Edge",
-                _ => "DualShock 4"
-            };
+            string modelTag = caps.DisplayModelName;
             ConnText.Text = connectedCount > 1
-                ? $"{connectedCount} Kol Bağlı • Kol {activeNum}"
+                ? $"{connectedCount} Kol Bağlı • {modelTag} ({connLabel})"
                 : $"{modelTag} • {connLabel}";
             ConnText.Foreground = (WpfBrush)FindResource("SuccessBrush");
             ConnDot.Fill = (WpfBrush)FindResource("SuccessBrush");
@@ -293,7 +358,7 @@ public partial class MainWindow : Window
                 ? $"Kol {activeNum}: {modelTag} ({connLabel}) • {modeLabel}"
                 : $"Sanal Denetleyici: {modeLabel}";
 
-            bool isDs5 = s.Model is ControllerModel.DualSense or ControllerModel.DualSenseEdge;
+            bool isDs5 = caps.IsDualSense;
             if (isDs5)
             {
                 Ds5Banner.Background = (WpfBrush)FindResource("SuccessSoftBrush");
@@ -379,7 +444,8 @@ public partial class MainWindow : Window
                     try
                     {
                         var ep = _service.Audio.RefreshEndpoints();
-                        if (!ep.VirtualCableFound)
+                        bool audioAllowed = _service.IsAudioAvailableForActiveSlot;
+                        if (!audioAllowed)
                         {
                             _service.Audio.IsListenBackEnabled = false;
                             _service.Audio.StopMicMonitor();
@@ -399,24 +465,104 @@ public partial class MainWindow : Window
             if (PageAudio.Visibility == Visibility.Visible)
                 UpdateAudioTabVisuals(in s, in audioSnap);
             else
-                UpdateAudioQuickButtons(in audioSnap);
+                UpdateAudioQuickButtons(in s, in audioSnap);
         }
     }
 
-    private void UpdateAudioDriverGateUi(in ControllerAudioSnapshot a)
+    private bool UpdateAudioDriverGateUi(in ControllerState s, in ControllerAudioSnapshot a)
     {
-        bool installed = a.VirtualCableFound;
+        var caps = ControllerCapabilities.FromState(in s);
 
+        // Case 1: DualShock 4 v1 over USB — hardware has no USB audio card
+        if (caps.IsDualShock4V1 && caps.IsUsb)
+        {
+            AudioDriverLockCard.Visibility = Visibility.Visible;
+            AudioControlsPanel.Visibility = Visibility.Collapsed;
+            AudioControlsPanel.IsEnabled = false;
+
+            AudioDriverLockBadgeText.Text = "USB Ses Desteklenmiyor";
+            AudioDriverLockTitleText.Text = "DualShock 4 v1 Kablo İle Ses Desteklemez";
+            AudioDriverLockDescText.Text = "DualShock 4 v1 (CUH-ZCT1) donanımı USB bağlantısında ses kartı sunmaz. 3.5mm AUX kulaklık çıkışı için kontrolcüyü Bluetooth ile bağlayın.";
+
+            if (a.VirtualCableFound)
+            {
+                AudioLockStatusText.Text = "VB-CABLE ses sürücüsü hazır — Bluetooth ile bağladığınızda kablosuz ses hemen açılır.";
+                AudioLockStatusText.Foreground = (WpfBrush)FindResource("SuccessBrush");
+                AudioLockInstallBtn.Visibility = Visibility.Collapsed;
+            }
+            else
+            {
+                AudioLockStatusText.Text = _vbCableInstalling
+                    ? (string.IsNullOrEmpty(_vbCableInstallStatus) ? "Dahili sürücü paketi kuruluyor..." : _vbCableInstallStatus)
+                    : "Bluetooth ile ses kullanmak için dahili VB-CABLE sürücüsünü şimdiden kurabilirsiniz.";
+                AudioLockStatusText.Foreground = (WpfBrush)FindResource(_vbCableInstalling ? "AccentBrush" : "TextSecondary");
+                AudioLockInstallBtn.Visibility = Visibility.Visible;
+                AudioLockInstallBtn.IsEnabled = !_vbCableInstalling;
+                AudioLockInstallBtn.Content = _vbCableInstalling ? "Kuruluyor..." : "Ses Sürücüsünü Kur";
+            }
+            AudioLockRefreshBtn.IsEnabled = !_vbCableInstalling;
+
+            SettingsAudioLockPill.Visibility = Visibility.Visible;
+            SettingsAudioLockPillText.Text = "DS4 v1 USB Ses Yok";
+            SettingsAudioControls.IsEnabled = false;
+            SettingsAudioControls.Opacity = 0.42;
+            return false;
+        }
+
+        // Case 2: DualSense / Edge over Bluetooth — Windows BT HID does not transport DualSense audio/mic
+        if (caps.IsDualSense && caps.IsBluetooth)
+        {
+            AudioDriverLockCard.Visibility = Visibility.Visible;
+            AudioControlsPanel.Visibility = Visibility.Collapsed;
+            AudioControlsPanel.IsEnabled = false;
+
+            AudioDriverLockBadgeText.Text = "USB Kablosu Gerekli";
+            AudioDriverLockTitleText.Text = "DualSense Ses & Dahili Mikrofon İçin USB Gerekir";
+            AudioDriverLockDescText.Text = "DualSense / DualSense Edge denetleyicilerinin dahili mikrofonu, 3.5mm AUX çıkışı ve hoparlörü Windows üzerinde yalnızca USB kablosu ile çalışır.";
+            AudioLockStatusText.Text = "Uyarlanabilir tetik ve LED ayarları Bluetooth'ta aktif kalır; ses için USB ile bağlayın.";
+            AudioLockStatusText.Foreground = (WpfBrush)FindResource("TextSecondary");
+            AudioLockInstallBtn.Visibility = Visibility.Collapsed;
+            AudioLockRefreshBtn.IsEnabled = true;
+
+            SettingsAudioLockPill.Visibility = Visibility.Visible;
+            SettingsAudioLockPillText.Text = "DualSense USB Gerekir";
+            SettingsAudioControls.IsEnabled = false;
+            SettingsAudioControls.Opacity = 0.42;
+            return false;
+        }
+
+        // Case 3: Native USB Audio (DS4 v2 USB or DualSense/Edge USB) — works directly without VB-CABLE!
+        if (caps.SupportsNativeUsbAudio)
+        {
+            AudioDriverLockCard.Visibility = Visibility.Collapsed;
+            AudioControlsPanel.Visibility = Visibility.Visible;
+            AudioControlsPanel.IsEnabled = true;
+
+            SettingsAudioLockPill.Visibility = Visibility.Collapsed;
+            SettingsAudioControls.IsEnabled = true;
+            SettingsAudioControls.Opacity = 1.0;
+            ApplyHardwareAudioVisibility(in caps);
+            return true;
+        }
+
+        // Case 4: DS4 Bluetooth or idle — requires bundled VB-CABLE virtual audio driver
+        bool installed = a.VirtualCableFound;
         AudioDriverLockCard.Visibility = installed ? Visibility.Collapsed : Visibility.Visible;
         AudioControlsPanel.Visibility = installed ? Visibility.Visible : Visibility.Collapsed;
         AudioControlsPanel.IsEnabled = installed;
 
         SettingsAudioLockPill.Visibility = installed ? Visibility.Collapsed : Visibility.Visible;
+        SettingsAudioLockPillText.Text = "Ses Sürücüsü Gerekli";
         SettingsAudioControls.IsEnabled = installed;
         SettingsAudioControls.Opacity = installed ? 1.0 : 0.42;
 
         if (!installed)
         {
+            AudioDriverLockBadgeText.Text = "Ses Sürücüsü Gerekli";
+            AudioDriverLockTitleText.Text = "Ses & Mikrofon Özellikleri Kilitli";
+            AudioDriverLockDescText.Text = "Bluetooth ses çıkışı ve ses menüsünü kullanabilmek için uygulama içindeki dahili VB-CABLE sanal ses sürücüsünü kurmanız gerekir.";
+            AudioLockInstallBtn.Visibility = Visibility.Visible;
+
             if (_vbCableInstalling)
             {
                 AudioLockInstallBtn.IsEnabled = false;
@@ -437,21 +583,41 @@ public partial class MainWindow : Window
                     : _vbCableInstallStatus;
                 AudioLockStatusText.Foreground = (WpfBrush)FindResource("TextSecondary");
             }
+            return false;
         }
+
+        ApplyHardwareAudioVisibility(in caps);
+        return true;
+    }
+
+    private void ApplyHardwareAudioVisibility(in ControllerCapabilities caps)
+    {
+        // DS4 Bluetooth wireless audio & VB-CABLE controls apply ONLY to DS4 Bluetooth (or idle preview)
+        bool showDs4BtControls = !caps.IsConnected || caps.SupportsBluetoothWirelessAudio;
+        BtAudioToggleBar.Visibility = showDs4BtControls ? Visibility.Visible : Visibility.Collapsed;
+        VirtualCableBar.Visibility = showDs4BtControls ? Visibility.Visible : Visibility.Collapsed;
+
+        // Bluetooth mic headset requirement note applies ONLY to DS4 Bluetooth
+        BtMicNoteBar.Visibility = caps.SupportsBluetoothWirelessAudio ? Visibility.Visible : Visibility.Collapsed;
+
+        // Built-in mic source selector & Echo/Noise Cancel DSP exist ONLY on DualSense / Edge USB
+        MicSourceSection.Visibility = caps.SupportsBuiltInMic ? Visibility.Visible : Visibility.Collapsed;
+        MicSrcBuiltIn.Visibility = caps.SupportsBuiltInMic ? Visibility.Visible : Visibility.Collapsed;
+        MicDspRow.Visibility = caps.SupportsMicDspControls ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void UpdateAudioTabVisuals(in ControllerState s, in ControllerAudioSnapshot a)
     {
-        UpdateAudioDriverGateUi(in a);
-        if (!a.VirtualCableFound)
+        if (!UpdateAudioDriverGateUi(in s, in a))
         {
             if (MicListenBackToggle.IsChecked == true)
                 MicListenBackToggle.IsChecked = false;
             return;
         }
 
-        bool isDs5 = s.Model is ControllerModel.DualSense or ControllerModel.DualSenseEdge;
-        bool isDs4Bt = s.IsConnected && !isDs5 && s.ConnectionType == Ds4ConnectionType.Bluetooth;
+        var caps = ControllerCapabilities.FromState(in s);
+        bool isDs5 = caps.IsDualSense;
+        bool isDs4Bt = caps.SupportsBluetoothWirelessAudio;
         var btAudio = _service.BluetoothAudio.GetStatus();
         bool anyDisabled = (a.PlaybackFound && a.PlaybackDisabled)
                            || (a.CaptureFound && a.CaptureDisabled)
@@ -686,7 +852,7 @@ public partial class MainWindow : Window
         SetMicDefaultBtn.IsEnabled = a.CaptureFound && !a.CaptureIsDefault;
         SetMicDefaultBtn.Content = a.CaptureIsDefault ? "Varsayılan Mikrofon ✓" : "Varsayılan Mikrofon Yap";
 
-        UpdateAudioQuickButtons(in a);
+        UpdateAudioQuickButtons(in s, in a);
 
         // Live Mic VU Meter
         if (MicMeterTrack.ActualWidth > 0)
@@ -699,10 +865,9 @@ public partial class MainWindow : Window
         }
     }
 
-    private void UpdateAudioQuickButtons(in ControllerAudioSnapshot a)
+    private void UpdateAudioQuickButtons(in ControllerState s, in ControllerAudioSnapshot a)
     {
-        UpdateAudioDriverGateUi(in a);
-        if (!a.VirtualCableFound)
+        if (!UpdateAudioDriverGateUi(in s, in a))
         {
             SwitchBothAudioBtn.IsEnabled = false;
             RestorePcAudioBtn.IsEnabled = false;
@@ -731,8 +896,8 @@ public partial class MainWindow : Window
 
     private void UpdateTestTabVisuals(in ControllerState s)
     {
-        const double radius = 68.0;
-        const double center = 78.0;
+        const double radius = 58.0;
+        const double center = 68.0;
 
         double rawLx = s.IsConnected ? (s.RawLX - 127.5) / 127.5 : 0;
         double rawLy = s.IsConnected ? (s.RawLY - 127.5) / 127.5 : 0;
@@ -791,17 +956,17 @@ public partial class MainWindow : Window
         LeftDzText.Text = $"%{cfg.LeftDeadzone}";
         RightDzText.Text = $"%{cfg.RightDeadzone}";
 
-        double lDiam = Math.Max(4, (cfg.LeftDeadzone / 100.0) * 136.0);
+        double lDiam = Math.Max(4, (cfg.LeftDeadzone / 100.0) * 116.0);
         LeftDeadzoneCircle.Width = lDiam;
         LeftDeadzoneCircle.Height = lDiam;
-        Canvas.SetLeft(LeftDeadzoneCircle, 78.0 - lDiam / 2.0);
-        Canvas.SetTop(LeftDeadzoneCircle, 78.0 - lDiam / 2.0);
+        Canvas.SetLeft(LeftDeadzoneCircle, 68.0 - lDiam / 2.0);
+        Canvas.SetTop(LeftDeadzoneCircle, 68.0 - lDiam / 2.0);
 
-        double rDiam = Math.Max(4, (cfg.RightDeadzone / 100.0) * 136.0);
+        double rDiam = Math.Max(4, (cfg.RightDeadzone / 100.0) * 116.0);
         RightDeadzoneCircle.Width = rDiam;
         RightDeadzoneCircle.Height = rDiam;
-        Canvas.SetLeft(RightDeadzoneCircle, 78.0 - rDiam / 2.0);
-        Canvas.SetTop(RightDeadzoneCircle, 78.0 - rDiam / 2.0);
+        Canvas.SetLeft(RightDeadzoneCircle, 68.0 - rDiam / 2.0);
+        Canvas.SetTop(RightDeadzoneCircle, 68.0 - rDiam / 2.0);
     }
 
     private void UpdateLightbarPreview(int battPct, bool charging)
@@ -868,6 +1033,13 @@ public partial class MainWindow : Window
         cfg.LightbarR = r;
         cfg.LightbarG = g;
         cfg.LightbarB = b;
+        if (cfg.LightbarBrightness == 0)
+        {
+            cfg.LightbarBrightness = 85;
+            _isLoadingUi = true;
+            SliderBrightness.Value = 85;
+            _isLoadingUi = false;
+        }
 
         if (commitToRecent)
         {
@@ -947,16 +1119,19 @@ public partial class MainWindow : Window
 
     private void UpdateServiceButtonUi()
     {
+        StartStopBtn.ClearValue(BackgroundProperty);
         if (_service.IsRunning)
         {
             StartStopBtn.Content = "Durdur";
-            StartStopBtn.Background = (WpfBrush)FindResource("DangerBrush");
+            StartStopBtn.Style = (Style)FindResource("DangerSecondaryButton");
         }
         else
         {
             StartStopBtn.Content = "Başlat";
-            StartStopBtn.Background = (WpfBrush)FindResource("AccentBrush");
+            StartStopBtn.Style = (Style)FindResource("PrimaryButton");
         }
+        StartStopBtn.Height = 34;
+        StartStopBtn.MinWidth = 100;
     }
 
     private void ToggleRunning()
@@ -1024,7 +1199,7 @@ public partial class MainWindow : Window
 
     private void EnableAudioEndpointsBtn_Click(object sender, RoutedEventArgs e)
     {
-        if (!_service.IsAudioDriverInstalled) return;
+        if (!_service.IsAudioAvailableForActiveSlot) return;
         Task.Run(() =>
         {
             _service.Audio.EnableControllerEndpoints();
@@ -1034,7 +1209,7 @@ public partial class MainWindow : Window
 
     private void SetAuxDefaultBtn_Click(object sender, RoutedEventArgs e)
     {
-        if (!_service.IsAudioDriverInstalled) return;
+        if (!_service.IsAudioAvailableForActiveSlot) return;
         int vol = ActiveConfig.HeadphoneVolume;
         Task.Run(() =>
         {
@@ -1046,7 +1221,7 @@ public partial class MainWindow : Window
 
     private void SetMicDefaultBtn_Click(object sender, RoutedEventArgs e)
     {
-        if (!_service.IsAudioDriverInstalled) return;
+        if (!_service.IsAudioAvailableForActiveSlot) return;
         int micVol = ActiveConfig.MicVolume;
         bool micMuted = ActiveConfig.MicMuted;
         Task.Run(() =>
@@ -1059,7 +1234,7 @@ public partial class MainWindow : Window
 
     private void SwitchBothAudioBtn_Click(object sender, RoutedEventArgs e)
     {
-        if (!_service.IsAudioDriverInstalled) return;
+        if (!_service.IsAudioAvailableForActiveSlot) return;
         int hpVol = ActiveConfig.HeadphoneVolume;
         int micVol = ActiveConfig.MicVolume;
         bool micMuted = ActiveConfig.MicMuted;
@@ -1074,7 +1249,7 @@ public partial class MainWindow : Window
 
     private void RestorePcAudioBtn_Click(object sender, RoutedEventArgs e)
     {
-        if (!_service.IsAudioDriverInstalled) return;
+        if (!_service.IsAudioAvailableForActiveSlot) return;
         Task.Run(() =>
         {
             _service.Audio.RestorePreviousDefaults();
@@ -1088,7 +1263,7 @@ public partial class MainWindow : Window
         Task.Run(() =>
         {
             var ep = _service.Audio.RefreshEndpoints();
-            if (ep.VirtualCableFound)
+            if (ep.VirtualCableFound || _service.IsAudioAvailableForActiveSlot)
                 _service.NotifyAudioOptionsChanged();
         });
         _service.BluetoothAudio.RequestReopenCapture();
@@ -1139,25 +1314,27 @@ public partial class MainWindow : Window
         {
             _vbCableInstalling = false;
             _lastAudioEndpointRefresh = DateTime.MinValue;
-            UpdateAudioDriverGateUi(_service.Audio.GetCachedSnapshot());
+            var curState = _service.GetStateSnapshot();
+            var curAudio = _service.Audio.GetCachedSnapshot();
+            UpdateAudioDriverGateUi(in curState, in curAudio);
         }
     }
 
     private void OpenWinSoundBtn_Click(object sender, RoutedEventArgs e)
     {
-        if (!_service.IsAudioDriverInstalled) return;
+        if (!_service.IsAudioAvailableForActiveSlot) return;
         ControllerAudioManager.OpenWindowsSoundSettings();
     }
 
     private void TestAuxBtn_Click(object sender, RoutedEventArgs e)
     {
-        if (!_service.IsAudioDriverInstalled) return;
+        if (!_service.IsAudioAvailableForActiveSlot) return;
         _service.PlayAuxTestSound();
     }
 
     private void Ds4BtAudioToggle_Changed(object sender, RoutedEventArgs e)
     {
-        if (_isLoadingUi || !_service.IsAudioDriverInstalled) return;
+        if (_isLoadingUi || !_service.IsAudioAvailableForActiveSlot) return;
         ActiveConfig.Ds4BluetoothAudioEnabled = Ds4BtAudioToggle.IsChecked == true;
         _service.NotifyAudioOptionsChanged();
         _settings.Save();
@@ -1165,7 +1342,7 @@ public partial class MainWindow : Window
 
     private void ToggleMicMuteBtn_Click(object sender, RoutedEventArgs e)
     {
-        if (!_service.IsAudioDriverInstalled) return;
+        if (!_service.IsAudioAvailableForActiveSlot) return;
         _service.SetMicMuted(!ActiveConfig.MicMuted);
         UpdateMicMuteButtonUi();
         _settings.Save();
@@ -1173,7 +1350,7 @@ public partial class MainWindow : Window
 
     private void MicListenBackToggle_Changed(object sender, RoutedEventArgs e)
     {
-        if (_isLoadingUi || !_service.IsAudioDriverInstalled) return;
+        if (_isLoadingUi || !_service.IsAudioAvailableForActiveSlot) return;
         bool enable = MicListenBackToggle.IsChecked == true;
         _service.Audio.IsListenBackEnabled = enable;
         _service.NotifyAudioOptionsChanged();
@@ -1183,7 +1360,7 @@ public partial class MainWindow : Window
 
     private void AudioVolumeSlider_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
-        if (_isLoadingUi || !_service.IsAudioDriverInstalled) return;
+        if (_isLoadingUi || !_service.IsAudioAvailableForActiveSlot) return;
         var cfg = ActiveConfig;
         cfg.HeadphoneVolume = (int)Math.Round(AuxVolSlider.Value);
         cfg.SpeakerVolume = (int)Math.Round(SpeakerVolSlider.Value);
@@ -1197,7 +1374,7 @@ public partial class MainWindow : Window
 
     private void AudioRouting_Changed(object sender, RoutedEventArgs e)
     {
-        if (_isLoadingUi || !_service.IsAudioDriverInstalled) return;
+        if (_isLoadingUi || !_service.IsAudioAvailableForActiveSlot) return;
         if (sender is System.Windows.Controls.RadioButton rb && rb.Tag is string tag)
         {
             if (rb.GroupName == "AudioOutPath" && Enum.TryParse<ControllerAudioOutputPath>(tag, out var path))
@@ -1212,7 +1389,7 @@ public partial class MainWindow : Window
 
     private void AudioDspToggle_Changed(object sender, RoutedEventArgs e)
     {
-        if (_isLoadingUi || !_service.IsAudioDriverInstalled) return;
+        if (_isLoadingUi || !_service.IsAudioAvailableForActiveSlot) return;
         ActiveConfig.MicEchoCancel = MicEchoCancelToggle.IsChecked == true;
         ActiveConfig.MicNoiseCancel = MicNoiseCancelToggle.IsChecked == true;
         _service.NotifyAudioOptionsChanged();
@@ -1221,7 +1398,7 @@ public partial class MainWindow : Window
 
     private void AudioAutoToggle_Changed(object sender, RoutedEventArgs e)
     {
-        if (_isLoadingUi || !_service.IsAudioDriverInstalled) return;
+        if (_isLoadingUi || !_service.IsAudioAvailableForActiveSlot) return;
         _settings.AutoSwitchAudioOnConnect = AutoSwitchConnectToggle.IsChecked == true;
         _settings.AutoSwitchAudioOnJackInsert = AutoSwitchJackToggle.IsChecked == true;
         _settings.AutoRestoreAudioOnDisconnect = AutoRestoreAudioToggle.IsChecked == true;
@@ -1470,6 +1647,13 @@ public partial class MainWindow : Window
             string.Equals(p.Id, ActiveConfig.ActiveProfileId, StringComparison.OrdinalIgnoreCase));
         if (existing == null) return;
 
+        var confirm = System.Windows.MessageBox.Show(
+            $"\"{existing.Name}\" profili silinsin mi?",
+            "DS Hub",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Question);
+        if (confirm != MessageBoxResult.Yes) return;
+
         _settings.CustomProfiles.Remove(existing);
         ActiveConfig.ActiveProfileId = "builtin_default";
         ProfileNameBox.Text = string.Empty;
@@ -1568,6 +1752,13 @@ public partial class MainWindow : Window
                 ActiveConfig.LightbarR = r;
                 ActiveConfig.LightbarG = g;
                 ActiveConfig.LightbarB = b;
+                if (ActiveConfig.LightbarBrightness == 0)
+                {
+                    ActiveConfig.LightbarBrightness = 85;
+                    _isLoadingUi = true;
+                    SliderBrightness.Value = 85;
+                    _isLoadingUi = false;
+                }
                 _settings.AddRecentLightbarColor(r, g, b);
 
                 RenderRecentColors();
@@ -1584,15 +1775,20 @@ public partial class MainWindow : Window
         _isLoadingUi = true;
         BatteryColorToggle.IsChecked = false;
         ActiveConfig.LightbarBatteryMode = false;
+        ActiveConfig.LightbarBrightness = 0;
+        SliderBrightness.Value = 0;
+        if (ActiveConfig.LightbarR == 0 && ActiveConfig.LightbarG == 0 && ActiveConfig.LightbarB == 0)
+        {
+            ActiveConfig.LightbarR = 79;
+            ActiveConfig.LightbarG = 140;
+            ActiveConfig.LightbarB = 255;
+            RgbToHsv(79, 140, 255, out _paletteHue, out _paletteSat, out _paletteVal);
+        }
         _isLoadingUi = false;
 
-        _paletteVal = 0.0;
-        ActiveConfig.LightbarR = 0;
-        ActiveConfig.LightbarG = 0;
-        ActiveConfig.LightbarB = 0;
-
         UpdateColorPaletteVisuals();
-        UpdateLightbarPreview(100, false);
+        var snap = _service.GetStateSnapshot();
+        UpdateLightbarPreview(snap.IsConnected ? snap.BatteryPercent : 100, snap.IsCharging);
         _service.NotifyLightbarChanged();
         _settings.Save();
     }
@@ -1600,7 +1796,17 @@ public partial class MainWindow : Window
     private void LightbarBrightness_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
         if (_isLoadingUi) return;
-        ActiveConfig.LightbarBrightness = (int)Math.Round(SliderBrightness.Value);
+        int bright = (int)Math.Round(SliderBrightness.Value);
+        ActiveConfig.LightbarBrightness = bright;
+        if (bright > 0 && !ActiveConfig.LightbarBatteryMode &&
+            ActiveConfig.LightbarR == 0 && ActiveConfig.LightbarG == 0 && ActiveConfig.LightbarB == 0)
+        {
+            ActiveConfig.LightbarR = 79;
+            ActiveConfig.LightbarG = 140;
+            ActiveConfig.LightbarB = 255;
+            RgbToHsv(79, 140, 255, out _paletteHue, out _paletteSat, out _paletteVal);
+            UpdateColorPaletteVisuals();
+        }
         var snap = _service.GetStateSnapshot();
         UpdateLightbarPreview(snap.IsConnected ? snap.BatteryPercent : 100, snap.IsCharging);
         _service.NotifyLightbarChanged();
@@ -1667,6 +1873,44 @@ public partial class MainWindow : Window
         _settings.RunAtStartup = RunAtStartupToggle.IsChecked == true;
         StartupManager.SetEnabled(_settings.RunAtStartup);
         _settings.Save();
+    }
+
+    private async void InstallVigemBtn_Click(object sender, RoutedEventArgs e)
+    {
+        InstallVigemBtn.IsEnabled = false;
+        InstallVigemBtn.Content = "Kuruluyor...";
+        try
+        {
+            var res = await DriverBootstrapManager.InstallDriversAsync(
+                installVigem: true,
+                installVbCable: false,
+                reportProgress: msg => Dispatcher.Invoke(() => DriverStatusText.Text = msg));
+
+            if (res.VigemInstalled)
+            {
+                _service.TryReinitializeVigemDriver();
+            }
+
+            DriverStatusText.Text = _service.DriverStatusMessage;
+            DriverStatusText.Foreground = _service.IsDriverAvailable
+                ? (WpfBrush)FindResource("SuccessBrush")
+                : (WpfBrush)FindResource("DangerBrush");
+            InstallVigemBtn.Visibility = _service.IsDriverAvailable ? Visibility.Collapsed : Visibility.Visible;
+
+            if (!_service.IsDriverAvailable)
+            {
+                System.Windows.MessageBox.Show(
+                    res.Message,
+                    "DS Hub",
+                    MessageBoxButton.OK,
+                    res.NeedsReboot ? MessageBoxImage.Information : MessageBoxImage.Warning);
+            }
+        }
+        finally
+        {
+            InstallVigemBtn.IsEnabled = true;
+            InstallVigemBtn.Content = "ViGEmBus Kur";
+        }
     }
 
     private void DisconnectBtBtn_Click(object sender, RoutedEventArgs e)

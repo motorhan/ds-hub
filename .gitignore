@@ -13,6 +13,7 @@ publish/
 *.sln.docstates
 *.log
 
-# Local agent tooling
+# Local agent tooling & site
 .agents/
 skills-lock.json
+website/

@@ -22,6 +22,7 @@ public sealed class Ds4ControllerService : IDisposable
     public string DriverStatusMessage { get; private set; } = "Bağlanıyor...";
     public ControllerAudioManager Audio => _audio;
     public bool IsAudioDriverInstalled => _audio.GetCachedSnapshot().VirtualCableFound;
+    public bool IsAudioAvailableForActiveSlot => ActiveSlot.IsAudioFeatureAllowed;
 
     public int SelectedSlotIndex
     {
@@ -116,6 +117,29 @@ public sealed class Ds4ControllerService : IDisposable
 
     public void ApplyOutputMode(VirtualOutputMode mode) => ActiveSlot.ApplyOutputMode(mode);
 
+    public bool TryReinitializeVigemDriver()
+    {
+        if (IsDriverAvailable && _sharedVigemClient != null)
+            return true;
+
+        try
+        {
+            var client = new ViGEmClient();
+            _sharedVigemClient = client;
+            IsDriverAvailable = true;
+            DriverStatusMessage = "ViGEmBus Hazır";
+            for (int i = 0; i < MaxSlots; i++)
+                _slots[i].AttachVigemClient(client);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            IsDriverAvailable = false;
+            DriverStatusMessage = $"ViGEmBus Hatası: {ex.Message}";
+            return false;
+        }
+    }
+
     public void NotifyLightbarChanged() => ActiveSlot.NotifyOutputDirty();
 
     public void NotifyDualSenseOptionsChanged() => ActiveSlot.NotifyOutputDirty();
@@ -141,6 +165,9 @@ public sealed class Ds4ControllerService : IDisposable
 
     public (byte R, byte G, byte B) ComputeEffectiveLightbarColor(int batteryPct, bool isCharging) =>
         ActiveSlot.ComputeEffectiveLightbarColor(batteryPct, isCharging);
+
+    public (byte R, byte G, byte B) ComputeSlotEffectiveLightbarColor(int slotIndex, int batteryPct, bool isCharging) =>
+        _slots[Math.Clamp(slotIndex, 0, MaxSlots - 1)].ComputeEffectiveLightbarColor(batteryPct, isCharging);
 
     private void OnSlotConnectionChanged(int slotIndex)
     {

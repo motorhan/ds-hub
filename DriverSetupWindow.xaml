@@ -1,0 +1,75 @@
+<Window x:Class="DS4Hub.DriverSetupWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="DS Hub — Sürücü Kurulumu"
+        Width="450" Height="330"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource BgCanvas}"
+        Foreground="{StaticResource TextPrimary}"
+        FontFamily="Segoe UI Variable, Segoe UI">
+
+    <Grid Margin="22">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,16">
+            <Border Width="44" Height="44" CornerRadius="11" Background="{StaticResource AccentSoftBrush}" BorderBrush="{StaticResource AccentBrush}" BorderThickness="1" Margin="0,0,14,0">
+                <TextBlock Text="⚙" FontSize="22" Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="İlk Açılış Sürücü Kurulumu" FontSize="17" FontWeight="Bold" Foreground="{StaticResource TextPrimary}"/>
+                <TextBlock Text="Gerekli sürücüler uygulama içinden çevrimdışı kuruluyor" FontSize="12" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,0"/>
+            </StackPanel>
+        </StackPanel>
+
+        <!-- Driver Status Card -->
+        <Border Grid.Row="1" Style="{StaticResource CardBorder}" Padding="16">
+            <StackPanel>
+                <!-- ViGEmBus Row -->
+                <Border Background="{StaticResource BgSurface}" CornerRadius="8" Padding="12,10" Margin="0,0,0,8">
+                    <Grid>
+                        <StackPanel>
+                            <TextBlock Text="ViGEmBus (Sanal Denetleyici)" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}"/>
+                            <TextBlock Text="Xbox 360 / DualShock 4 emülasyonu için gerekli" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,2,0,0"/>
+                        </StackPanel>
+                        <Border x:Name="VigemBadge" Background="#2064748B" CornerRadius="6" Padding="8,3" HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <TextBlock x:Name="VigemBadgeText" Text="Kontrol..." FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextSecondary}"/>
+                        </Border>
+                    </Grid>
+                </Border>
+
+                <!-- VB-CABLE Row -->
+                <Border Background="{StaticResource BgSurface}" CornerRadius="8" Padding="12,10" Margin="0,0,0,12">
+                    <Grid>
+                        <StackPanel>
+                            <TextBlock Text="VB-CABLE (Sanal Ses Sürücüsü)" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}"/>
+                            <TextBlock Text="Bluetooth ses çıkışı ve ses menüsü için gerekli" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,2,0,0"/>
+                        </StackPanel>
+                        <Border x:Name="VbCableBadge" Background="#2064748B" CornerRadius="6" Padding="8,3" HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <TextBlock x:Name="VbCableBadgeText" Text="Kontrol..." FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextSecondary}"/>
+                        </Border>
+                    </Grid>
+                </Border>
+
+                <TextBlock x:Name="ProgressText" Text="Hazırlanıyor..." FontSize="12" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap"/>
+            </StackPanel>
+        </Border>
+
+        <!-- Actions -->
+        <Grid Grid.Row="2" Margin="0,14,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <Button x:Name="SkipBtn" Grid.Column="0" Content="Şimdilik Geç" Style="{StaticResource SecondaryButton}" MinWidth="116" IsEnabled="False" Click="SkipBtn_Click"/>
+            <Button x:Name="RetryBtn" Grid.Column="2" Content="Tekrar Dene" Style="{StaticResource PrimaryButton}" MinWidth="132" Visibility="Collapsed" Click="RetryBtn_Click"/>
+        </Grid>
+    </Grid>
+</Window>

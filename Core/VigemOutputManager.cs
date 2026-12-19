@@ -10,7 +10,7 @@ public sealed class VigemOutputManager : IDisposable
 {
     private readonly object _lock = new();
     private ViGEmClient? _client;
-    private readonly bool _ownsClient;
+    private bool _ownsClient;
     private IXbox360Controller? _xbox;
     private IDualShock4Controller? _ds4;
     private VirtualOutputMode _activeMode = VirtualOutputMode.Xbox360;
@@ -31,6 +31,18 @@ public sealed class VigemOutputManager : IDisposable
         else
         {
             _ownsClient = true;
+        }
+    }
+
+    public void AttachSharedClient(ViGEmClient sharedClient)
+    {
+        lock (_lock)
+        {
+            if (_client != null) return;
+            _client = sharedClient;
+            _ownsClient = false;
+            IsDriverAvailable = true;
+            DriverStatusMessage = "ViGEmBus Hazır";
         }
     }
 

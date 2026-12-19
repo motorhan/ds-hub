@@ -323,6 +323,7 @@ public class AppSettings
     public bool MinimizeToTray { get; set; } = true;
     public bool StartMinimized { get; set; } = false;
     public bool RunAtStartup { get; set; } = false;
+    public bool InitialDriverSetupCompleted { get; set; } = false;
 
     private static string SettingsDir =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DS Hub");
