@@ -17,27 +17,28 @@
 
 ## Genel Bakış
 
-**DS Hub**, **PlayStation DualShock 4 (PS4)** ve **DualSense / DualSense Edge (PS5)** denetleyicilerini Windows üzerinde USB ve Bluetooth ile yönetmek için tasarlanmış, tek dosya halinde çalışan modern bir masaüstü uygulamasıdır. Aynı anda **4 denetleyiciye kadar** destek sunar.
+**DS Hub**, **PlayStation DualShock 4 (v1 / v2)** ve **DualSense / DualSense Edge (PS5)** denetleyicilerini Windows üzerinde USB ve Bluetooth ile yönetmek için tasarlanmış, **dahili çevrimdışı sürücü paketlerine** sahip tek dosya modern bir masaüstü uygulamasıdır. Aynı anda **4 denetleyiciye kadar** destek sunar.
 
 ## Özellikler
 
-- **Çoklu Denetleyici Desteği (4 Slota Kadar)** — DualShock 4 (v1/v2), DualSense ve DualSense Edge kollarını USB veya Bluetooth ile bağlayın; pil yüzdesi, şarj durumu ve gecikme bilgilerini canlı izleyin.
+- **Çevrimdışı Otomatik Sürücü Kurulumu** — Hem **ViGEmBus v1.22.0** hem de **VB-CABLE** sürücüleri `DSHub.exe` içine gömülüdür; ilk açılışta eksik sürücüler tek yönetici (UAC) onayıyla çevrimdışı otomatik kurulur.
+- **Donanıma Duyarlı Dinamik Arayüz** — **DualShock 4 v1**, **DualShock 4 v2**, **DualSense** ve **DualSense Edge** modellerini ve USB/Bluetooth bağlantısını otomatik tanır; yalnızca ilgili kolun desteklediği sekme ve ayarları açar.
+- **Dinamik Çoklu Kol Çubuğu (4 Kola Kadar)** — Kaydırma çubuğu olmayan sabit boyutlu pencerede yalnızca bağlı kontrolcüleri; model revizyonu, bağlantı türü, canlı pil durumu ve ışık çubuğu rengiyle gösterir.
 - **Sanal Denetleyici Modları** — ViGEmBus altyapısıyla **Xbox 360 (XInput)** ve **DualShock 4** sanal çıkışları arasında anında geçiş yapın.
-- **DualSense (PS5) Kontrolleri** — Bağımsız L2/R2 güç ayarlı **Uyarlanabilir Tetikler** (`Kapalı`, `Direnç`, `Silah`, `Titreşim`, `Yay`), Oyuncu LED sayısı & parlaklığı, Mute LED modları ve titreşim modu seçimi.
-- **Işık Çubuğu Özelleştirme** — Tam HSV renk paleti, son kullanılan renkler, parlaklık ayarı, LED kapatma ve pil durumuna göre otomatik renk modu.
+- **DualSense (PS5) Kontrolleri** — Bağımsız L2/R2 güç ayarlı **Uyarlanabilir Tetikler** (`Kapalı`, `Direnç`, `Silah`, `Titreşim`, `Yay`), Oyuncu LED sayısı & parlaklığı, Mute LED modları ve haptik titreşim modu seçimi. *(DualSense sekmesi yalnızca DualSense / Edge bağlıyken açılır.)*
+- **Işık Çubuğu & %20'lik 5 Kademeli Pil Rengi** — Tam HSV renk paleti, son kullanılan renkler, parlaklık ayarı, LED kapatma ve **%20'lik dilimlerle otomatik pil rengi** (`%81–100`, `%61–80`, `%41–60`, `%21–40`, `%0–20` ve şarj göstergesi).
 - **Dokunmatik Yüzey (Fare Modu)** — Touchpad'i Windows faresi olarak kullanın; tek dokunuş sol tık, çift dokunuş sağ tık ve ayarlanabilir hassasiyet.
-- **Ses & Mikrofon Yönetimi** — 3.5mm AUX kulaklık ve dahili hoparlör yönlendirmesi, `DSHub.exe` içine gömülü **çevrimdışı VB-CABLE sanal ses sürücüsü** ile DS4 Bluetooth kablosuz ses (tek tıkla kurulum; sürücü kurulmadan ses menüsü kilitlidir), mikrofon kazancı/susturma, yankı ve gürültü önleme, canlı seviye göstergesi ve hızlı Windows varsayılan cihaz geçişi. *(Bluetooth mikrofon için 3.5mm mikrofonlu kulaklık gerektirir.)*
+- **Ses & Mikrofon Yönetimi** — **DS4 v2** ve **DualSense / Edge** üzerinde yerel USB ses kartı desteği (DualSense dahili mikrofon, 3.5mm AUX mikrofon, Yankı & Gürültü önleme DSP), ayrıca dahili **VB-CABLE** ile DS4 Bluetooth kablosuz ses çıkışı (Bluetooth ses menüsü sürücü kurulmadan kilitlidir; Bluetooth mikrofon için 3.5mm mikrofonlu kulaklık gerektirir).
 - **Hızlı Kapatma Kısayolu** — Bluetooth ile bağlı kontrolcüyü anında kapatmak için **`Options + PS`** tuşlarına basın.
-- **Profiller & Canlı Test** — Hazır (`Varsayılan`, `FPS`, `Yarış`) ve özel kullanıcı profilleri, ölü bölge (deadzone) ayarı, canlı analog/tetik/tuş ve motor titreşim testi.
-- **Tek Dosya & Sistem Tepsisi** — Ek .NET kurulumu gerektirmeyen tek dosya `DSHub.exe`, `C:\DS Hub` dizinine tek tıkla kurulum, taşınabilir mod (`--portable`), Windows başlangıcında çalışma ve sistem tepsisi kısayolları.
+- **Profiller & Canlı Test** — Hazır (`Varsayılan`, `FPS`, `Yarış`) ve özel kullanıcı profilleri, ölü bölge (deadzone) ayarı ve modele uyumlu canlı analog/tetik/tuş/titreşim testi.
+- **Tek Dosya & Sistem Tepsisi** — Ek .NET kurulumu gerektirmeyen tek dosya `DSHub.exe`, `C:\DS Hub` dizinine tek tıkla kurulum, taşınabilir mod (`--portable`), Windows başlangıcında çalışma, klavye odak desteği ve sistem tepsisi kısayolları.
 
 ## İndirme ve Kurulum
 
-1. [**Son Sürüm**](https://github.com/motorhan/ds-hub/releases/latest) sayfasından **`DSHub.exe`** dosyasını indirin.
-2. `DSHub.exe` dosyasını doğrudan çalıştırın — ek bir `.NET` kurulumu gerekmez.
-3. **Tek tıkla kurulum** (`C:\DS Hub` + Masaüstü/Başlat Menüsü kısayolları) veya **Taşınabilir Çalıştır** seçeneğini seçin.
-4. *(Sanal denetleyici çıkışı için)* Bilgisayarınızda kurulu değilse [ViGEmBus](https://github.com/nefarius/ViGEmBus/releases) sürücüsünü kurun.
-5. *(Ses & Mikrofon özellikleri için)* **Ses & Mikrofon** sekmesini açıp **Ses Sürücüsünü Kur** düğmesiyle dahili VB-CABLE sürücüsünü tek tıkla çevrimdışı kurun.
+1. [**Son Sürüm**](https://github.com/motorhan/ds-hub/releases/latest) sayfasından veya [**Resmi Web Sitesinden**](https://dshub.orhanunal.com.tr/) **`DSHub.exe`** dosyasını indirin.
+2. `DSHub.exe` dosyasını doğrudan çalıştırın — ek bir `.NET` kurulumu veya harici sürücü indirmesi gerekmez.
+3. **Tek tıkla kurulum** (`C:\DS Hub` + Masaüstü/Başlat Menüsü kısayolları) veya **Kurmadan Aç (Taşınabilir)** seçeneğini seçin.
+4. İlk açılışta DS Hub eksik sürücüleri otomatik algılar ve dahili **ViGEmBus** ile **VB-CABLE** sürücülerini tek UAC onayıyla çevrimdışı kurar.
 
 ## Kısayollar ve Komut Satırı Parametreleri
 
@@ -63,4 +64,4 @@ dotnet publish DS4Hub.csproj -c Release -r win-x64 --self-contained true `
   -o publish
 ```
 
-Derlenen tek dosya `publish/DSHub.exe` konumunda oluşturulur.
+Derlenen tek dosya (dahili çevrimdışı `ViGEmBus` ve `VB-CABLE` sürücü paketleriyle birlikte) `publish/DSHub.exe` konumunda oluşturulur.

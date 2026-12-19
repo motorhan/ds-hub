@@ -17,27 +17,28 @@
 
 ## Überblick
 
-**DS Hub** ist eine schlanke, moderne Windows-Desktop-Anwendung zur Verwaltung von **PlayStation DualShock 4 (PS4)**- und **DualSense / DualSense Edge (PS5)**-Controllern über USB und Bluetooth — mit Unterstützung für bis zu **4 gleichzeitige Controller** in einer einzigen eigenständigen ausführbaren Datei.
+**DS Hub** ist eine schlanke, moderne Windows-Desktop-Anwendung zur Verwaltung von **PlayStation DualShock 4 (v1 / v2)**- und **DualSense / DualSense Edge (PS5)**-Controllern über USB und Bluetooth — mit Unterstützung für bis zu **4 gleichzeitige Controller** und **integrierten Offline-Treibern** in einer einzigen eigenständigen ausführbaren Datei.
 
 ## Funktionen
 
-- **Multi-Controller-Unterstützung (Bis zu 4 Slots)** — Verbinden Sie DualShock 4 (v1/v2), DualSense und DualSense Edge über USB oder Bluetooth inklusive Live-Akku-, Lade- und Latenzanzeige.
+- **Automatische Offline-Treiberinstallation** — Sowohl **ViGEmBus v1.22.0** als auch **VB-CABLE** sind direkt in `DSHub.exe` eingebettet und werden beim ersten Start mit nur einer UAC-Bestätigung automatisch offline installiert.
+- **Hardware-bewusste adaptive Oberfläche** — Erkennt **DualShock 4 v1**, **DualShock 4 v2**, **DualSense** und **DualSense Edge** per USB oder Bluetooth und zeigt nur die jeweils unterstützten Tabs und Einstellungen an.
+- **Dynamische Multi-Controller-Leiste (Bis zu 4 Slots)** — Zeigt in einem festen Fenster ohne Scrollbalken ausschließlich verbundene Controller mit Modellrevision, Verbindungsart, Akkustand und Lightbar-Farbe an.
 - **Virtuelle Controller-Emulation** — Wechseln Sie nahtlos zwischen **Xbox 360 (XInput)** und **DualShock 4** über ViGEmBus.
-- **DualSense (PS5)-Steuerung** — Echtzeit-**Adaptive Triggers** (`Aus`, `Widerstand`, `Waffe`, `Vibration`, `Bogen`) mit unabhängiger L2/R2-Stärke, Spieler-LEDs, Mute-LED-Modi und Haptik-/Rumble-Modi.
-- **Lightbar-Anpassung** — Vollständiger HSV-Farbwähler, zuletzt verwendete Farben, Helligkeitsregler, LED-Aus-Option und automatischer Akkustatus-Farbmodus.
+- **DualSense (PS5)-Steuerung** — Echtzeit-**Adaptive Triggers** (`Aus`, `Widerstand`, `Waffe`, `Vibration`, `Bogen`) mit unabhängiger L2/R2-Stärke, Spieler-LEDs, Mute-LED-Modi und Haptik-/Rumble-Modi. *(Der DualSense-Tab erscheint automatisch, sobald ein DualSense / Edge verbunden ist.)*
+- **Lightbar & 5-stufiger Akkufarbmodus** — Vollständiger HSV-Farbwähler, zuletzt verwendete Farben, Helligkeitsregler, LED-Aus-Taste und **20-%-Akkufarbstufen** (`81–100 %`, `61–80 %`, `41–60 %`, `21–40 %`, `0–20 %` sowie Ladeanzeige).
 - **Touchpad als Maus** — Nutzen Sie das Touchpad als Windows-Maus mit einfachem Tippen (Linksklick), doppeltem Tippen (Rechtsklick) und einstellbarer Empfindlichkeit.
-- **Audio & Mikrofon** — 3,5-mm-AUX-Kopfhörer- und Lautsprecher-Routing, kabelloses DS4-Bluetooth-Audio über den **integrierten Offline-VB-CABLE-Treiber** (1-Klick-Installation; das Audiomenü bleibt bis zur Treiberinstallation gesperrt), Mikrofonverstärkung/-Stummschaltung, Echo- & Rauschunterdrückung, Live-Pegelanzeige und schneller Wechsel des Windows-Standardgeräts. *(Für das Bluetooth-Mikrofon ist ein 3,5-mm-Headset mit Mikrofon erforderlich.)*
+- **Audio & Mikrofon** — Natives USB-Audio für **DS4 v2** und **DualSense / Edge** (inkl. integriertem DualSense-Mikrofon, 3,5-mm-AUX-Mikrofon sowie Echo-/Rauschunterdrückung) und kabelloses DS4-Bluetooth-Audio über den integrierten **VB-CABLE**-Treiber. *(Für das Bluetooth-Mikrofon ist ein 3,5-mm-Headset mit Mikrofon erforderlich.)*
 - **Schnell-Ausschalt-Kombination** — Drücken Sie **`Options + PS`** auf einem Bluetooth-Controller, um ihn sofort auszuschalten.
-- **Profile & Live-Tester** — Integrierte (`Standard`, `FPS`, `Rennen`) und eigene Profile, radiale Deadzone-Einstellung sowie Echtzeit-Tester für Sticks, Trigger, Tasten und Vibration.
-- **Einzeldatei & System-Tray** — Eigenständige `DSHub.exe` ohne separate .NET-Installation, optionale 1-Klick-Installation nach `C:\DS Hub`, portabler Modus (`--portable`), Autostart und System-Tray-Menü.
+- **Profile & Live-Tester** — Integrierte (`Standard`, `FPS`, `Rennen`) und eigene Profile, radiale Deadzone-Einstellung sowie modellabhängiger Echtzeit-Tester für Sticks, Trigger, Tasten und Vibration.
+- **Einzeldatei & System-Tray** — Eigenständige `DSHub.exe` ohne separate .NET-Installation, optionale 1-Klick-Installation nach `C:\DS Hub`, portabler Modus (`--portable`), Autostart, Tastaturfokus-Rahmen und System-Tray-Menü.
 
 ## Download & Installation
 
-1. Laden Sie **`DSHub.exe`** aus dem [**aktuellen Release**](https://github.com/motorhan/ds-hub/releases/latest) herunter.
-2. Starten Sie `DSHub.exe` direkt — es ist keine separate `.NET`-Runtime erforderlich.
+1. Laden Sie **`DSHub.exe`** aus dem [**aktuellen Release**](https://github.com/motorhan/ds-hub/releases/latest) oder von der [**offiziellen Webseite**](https://dshub.orhanunal.com.tr/) herunter.
+2. Starten Sie `DSHub.exe` direkt — es ist weder eine separate `.NET`-Runtime noch ein manueller Treiber-Download nötig.
 3. Wählen Sie **1-Klick-Installation** (`C:\DS Hub` + Verknüpfungen) oder **Portabel ausführen**.
-4. *(Für virtuelle Controller-Ausgabe)* Installieren Sie [ViGEmBus](https://github.com/nefarius/ViGEmBus/releases), falls noch nicht vorhanden.
-5. *(Für Audio & Mikrofon)* Öffnen Sie den Tab **Audio & Mikrofon** und installieren Sie den integrierten VB-CABLE-Treiber offline mit einem Klick.
+4. Beim ersten Start erkennt DS Hub fehlende Treiber automatisch und installiert die eingebetteten **ViGEmBus**- und **VB-CABLE**-Treiber offline mit einer einzigen UAC-Abfrage.
 
 ## Tastenkombinationen & Startparameter
 
